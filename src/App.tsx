@@ -71,11 +71,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
-      {/* Main Showcase starting immediately at the top — no bulky top bar */}
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 pt-3 sm:pt-4 pb-6">
-        {/* Mobile (<640px): Moving rails side-by-side RIGHT AT THE TOP above the center video */}
         <div className="grid grid-cols-2 sm:grid-cols-[155px_1fr_155px] md:grid-cols-[195px_1fr_195px] lg:grid-cols-[230px_1fr_230px] xl:grid-cols-[250px_1fr_250px] gap-3 sm:gap-4 lg:gap-6 items-start">
-          {/* Left Small Moving Rail — top-left on all screen sizes */}
           <div className="order-1">
             <ProjectColumn
               id="projetos-esquerda"
@@ -86,7 +83,6 @@ export default function App() {
             />
           </div>
 
-          {/* Right Small Moving Rail — top-right on all screen sizes */}
           <div className="order-2 sm:order-3">
             <ProjectColumn
               id="projetos-direita"
@@ -97,7 +93,6 @@ export default function App() {
             />
           </div>
 
-          {/* Central Video Presentation + Top/Bottom Descriptions + WhatsApp */}
           <div className="col-span-2 sm:col-span-1 order-3 sm:order-2">
             <CenterPresentation
               config={config}
@@ -106,14 +101,12 @@ export default function App() {
           </div>
         </div>
 
-        {/* Moving Showcase Copy at the Bottom Base */}
         <BottomShowcaseRail
           config={config}
           onExpandProject={setExpandedProject}
         />
       </main>
 
-      {/* Quiet Bottom Action Bar with Admin & WhatsApp */}
       <footer className="border-t border-zinc-800/80 bg-zinc-950/70">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-end gap-3 px-4 sm:px-6 py-3.5 text-xs text-zinc-500">
           <div className="flex items-center gap-3">
@@ -152,4 +145,4 @@ export default function App() {
       />
     </div>
   );
-}
+            }
