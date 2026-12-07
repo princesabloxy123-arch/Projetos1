@@ -284,7 +284,6 @@ export async function savePortfolioToFirestore(
     handleFirestoreError(error, OperationType.WRITE, 'portfolio/main');
   }
 
-  // Sync projects collection atomically using writeBatch, preserving createdAt for existing items
   try {
     const existingSnap = await getDocs(query(collection(db, 'projects'), limit(40)));
     const existingMeta = new Map<string, Timestamp>();
@@ -366,4 +365,4 @@ export async function savePortfolioToFirestore(
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'projects');
   }
-}
+  }
