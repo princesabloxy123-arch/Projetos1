@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "projetos-b9b0d",
     "public": "dist",
     "ignore": [
       "firebase.json",
