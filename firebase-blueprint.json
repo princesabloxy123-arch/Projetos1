@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "PortfolioSettings": {
+      "title": "PortfolioSettings",
+      "description": "Global showcase configuration including presentation video, descriptions, and WhatsApp contact info.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 50 },
+        "topKicker": { "type": "string", "maxLength": 60 },
+        "topTitle": { "type": "string", "maxLength": 120 },
+        "topDescription": { "type": "string", "maxLength": 600 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "videoPoster": { "type": "string", "maxLength": 500 },
+        "videoTitle": { "type": "string", "maxLength": 120 },
+        "mirrorVideoOnSides": { "type": "boolean" },
+        "bottomTitle": { "type": "string", "maxLength": 120 },
+        "bottomDescription": { "type": "string", "maxLength": 1000 },
+        "whatsappNumber": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{8,15}$" },
+        "whatsappDisplay": { "type": "string", "maxLength": 32 },
+        "whatsappMessage": { "type": "string", "maxLength": 300 },
+        "whatsappCtaLabel": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "topKicker",
+        "topTitle",
+        "topDescription",
+        "videoUrl",
+        "videoPoster",
+        "videoTitle",
+        "mirrorVideoOnSides",
+        "bottomTitle",
+        "bottomDescription",
+        "whatsappNumber",
+        "whatsappDisplay",
+        "whatsappMessage",
+        "whatsappCtaLabel",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "A project or link displayed in the moving showcase rails.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^https?://.+" },
+        "side": { "type": "string", "enum": ["both", "left", "right"] },
+        "category": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 260 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "previewMode": { "type": "string", "enum": ["live", "poster"] },
+        "visible": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "url",
+        "side",
+        "category",
+        "description",
+        "thumbnailUrl",
+        "previewMode",
+        "visible",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/portfolio/{settingId}": {
+      "schema": { "$ref": "#/entities/PortfolioSettings" },
+      "description": "Stores the main showcase settings at /portfolio/main."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Stores portfolio project links displayed in the moving rails."
+    }
+  }
+}

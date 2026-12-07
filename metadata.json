@@ -1,0 +1,6 @@
+{
+  "name": "Vitrine Studio",
+  "description": "Vitrine interativa de projetos com apresentação em vídeo central, abas simultâneas de visualização e contato direto via WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

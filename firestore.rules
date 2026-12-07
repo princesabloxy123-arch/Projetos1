@@ -1,0 +1,201 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'pricianeoliveira85@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidPortfolioSettings(data) {
+      return data.keys().hasAll([
+          'brandName',
+          'topKicker',
+          'topTitle',
+          'topDescription',
+          'videoUrl',
+          'videoPoster',
+          'videoTitle',
+          'mirrorVideoOnSides',
+          'bottomTitle',
+          'bottomDescription',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'whatsappMessage',
+          'whatsappCtaLabel',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName',
+          'topKicker',
+          'topTitle',
+          'topDescription',
+          'videoUrl',
+          'videoPoster',
+          'videoTitle',
+          'mirrorVideoOnSides',
+          'bottomTitle',
+          'bottomDescription',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'whatsappMessage',
+          'whatsappCtaLabel',
+          'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 50
+        && data.topKicker is string && data.topKicker.size() <= 60
+        && data.topTitle is string && data.topTitle.size() >= 1 && data.topTitle.size() <= 120
+        && data.topDescription is string && data.topDescription.size() <= 600
+        && data.videoUrl is string && data.videoUrl.size() <= 500
+        && (data.videoUrl == '' || data.videoUrl.matches('^https?://.+') || data.videoUrl.matches('^/uploads/.+'))
+        && data.videoPoster is string && data.videoPoster.size() <= 500
+        && (data.videoPoster == '' || data.videoPoster.matches('^https?://.+') || data.videoPoster.matches('^/src/assets/.+'))
+        && data.videoTitle is string && data.videoTitle.size() <= 120
+        && data.mirrorVideoOnSides is bool
+        && data.bottomTitle is string && data.bottomTitle.size() <= 120
+        && data.bottomDescription is string && data.bottomDescription.size() <= 1000
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 20 && data.whatsappNumber.matches('^[0-9]{8,15}$')
+        && data.whatsappDisplay is string && data.whatsappDisplay.size() >= 1 && data.whatsappDisplay.size() <= 32
+        && data.whatsappMessage is string && data.whatsappMessage.size() <= 300
+        && data.whatsappCtaLabel is string && data.whatsappCtaLabel.size() >= 1 && data.whatsappCtaLabel.size() <= 40
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title',
+          'url',
+          'side',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'previewMode',
+          'visible',
+          'order',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'url',
+          'side',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'previewMode',
+          'visible',
+          'order',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500 && data.url.matches('^https?://.+')
+        && data.side in ['both', 'left', 'right']
+        && data.category is string && data.category.size() <= 40
+        && data.description is string && data.description.size() <= 260
+        && data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500
+        && (data.thumbnailUrl == '' || data.thumbnailUrl.matches('^https?://.+') || data.thumbnailUrl.matches('^/src/assets/.+'))
+        && data.previewMode in ['live', 'poster']
+        && data.visible is bool
+        && data.order is number && data.order >= 0 && data.order <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /portfolio/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidPortfolioSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'main'
+        && isValidPortfolioSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName',
+          'topKicker',
+          'topTitle',
+          'topDescription',
+          'videoUrl',
+          'videoPoster',
+          'videoTitle',
+          'mirrorVideoOnSides',
+          'bottomTitle',
+          'bottomDescription',
+          'whatsappNumber',
+          'whatsappDisplay',
+          'whatsappMessage',
+          'whatsappCtaLabel',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'url',
+          'side',
+          'category',
+          'description',
+          'thumbnailUrl',
+          'previewMode',
+          'visible',
+          'order',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}
