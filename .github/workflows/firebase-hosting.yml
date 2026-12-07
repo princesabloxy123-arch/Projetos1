@@ -4,15 +4,45 @@ on:
   push:
     branches:
       - main
+      - master
+  workflow_dispatch:
 
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install
-      - run: npm run build
-      - run: npx firebase-tools deploy --only hosting --project projetos-b9b0d --token "${{ secrets.FIREBASE_TOKEN }}"
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm install --legacy-peer-deps
+
+      - name: Gerar build de produção
+        run: npm run build
+
+      - name: Publicar no Firebase Hosting
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D }}
+        run: |
+          if [ -n "$FIREBASE_SA" ]; then
+            printf '%s' "$FIREBASE_SA" > /tmp/firebase-sa.json
+            export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive
+          elif [ -n "$FIREBASE_TOKEN" ]; then
+            if printf '%s' "$FIREBASE_TOKEN" | grep -q '"private_key"'; then
+              printf '%s' "$FIREBASE_TOKEN" > /tmp/firebase-sa.json
+              export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+              npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive
+            else
+              npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive --token "$FIREBASE_TOKEN"
+            fi
+          else
+            echo "::error::Nenhum secret encontrado! Adicione FIREBASE_TOKEN ou FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D em Settings > Secrets and variables > Actions."
+            exit 1
+          fi
