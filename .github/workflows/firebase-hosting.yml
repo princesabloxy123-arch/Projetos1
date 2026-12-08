@@ -7,30 +7,60 @@ on:
       - master
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
+      - name: Cache de dependências do projeto
+        id: cache-nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-nm-${{ hashFiles('package.json', 'bun.lock') }}
+
       - name: Instalar dependências
-        run: npm install --legacy-peer-deps
+        if: steps.cache-nm.outputs.cache-hit != 'true'
+        run: npm install --legacy-peer-deps --no-audit --no-fund --prefer-offline
 
       - name: Gerar build de produção
         run: npm run build
 
+      - name: Cache do Firebase CLI
+        id: cache-fb
+        uses: actions/cache@v4
+        with:
+          path: ~/.firebase-cli
+          key: ${{ runner.os }}-node22-fbtools-v1
+
+      - name: Instalar Firebase CLI
+        if: steps.cache-fb.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.firebase-cli"
+          npm install --prefix "$HOME/.firebase-cli" firebase-tools --no-audit --no-fund --silent
+
       - name: Publicar no Firebase Hosting
         env:
+          CI: 'true'
           RAW_SECRET: ${{ secrets.FIREBASE_TOKEN }}
           RAW_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D }}
         run: |
           unset FIREBASE_TOKEN
+          FIREBASE_BIN="$HOME/.firebase-cli/node_modules/.bin/firebase"
           CREDENTIAL="${RAW_SA:-$RAW_SECRET}"
           if [ -z "$CREDENTIAL" ]; then
             echo "::error::Nenhum secret encontrado! Adicione FIREBASE_TOKEN ou FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D em Settings > Secrets and variables > Actions."
@@ -39,7 +69,7 @@ jobs:
           if printf '%s' "$CREDENTIAL" | grep -q '"private_key"'; then
             printf '%s' "$CREDENTIAL" > /tmp/firebase-sa.json
             export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
-            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive || { tail -n 60 firebase-debug.log; exit 1; }
+            "$FIREBASE_BIN" deploy --only hosting --project projetos-b9b0d --non-interactive || { tail -n 60 firebase-debug.log; exit 1; }
           else
-            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive --token "$CREDENTIAL" || { tail -n 60 firebase-debug.log; exit 1; }
+            "$FIREBASE_BIN" deploy --only hosting --project projetos-b9b0d --non-interactive --token "$CREDENTIAL" || { tail -n 60 firebase-debug.log; exit 1; }
           fi
