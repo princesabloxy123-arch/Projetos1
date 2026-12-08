@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - master
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
 concurrency:
@@ -14,44 +16,42 @@ concurrency:
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
+      - name: Configurar Bun (ultra-rápido)
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
+          bun-version: latest
 
-      - name: Cache de dependências do projeto
-        id: cache-nm
+      - name: Cache de pacotes e Firebase CLI
+        id: cache-ci
         uses: actions/cache@v4
         with:
-          path: node_modules
-          key: ${{ runner.os }}-node22-nm-${{ hashFiles('package.json', 'bun.lock') }}
+          path: |
+            ~/.bun/install/cache
+            ~/.local/bin/firebase-cli
+          key: ${{ runner.os }}-bun-fb-v2-${{ hashFiles('package.json', 'bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-fb-v2-
 
-      - name: Instalar dependências
-        if: steps.cache-nm.outputs.cache-hit != 'true'
-        run: npm install --legacy-peer-deps --no-audit --no-fund --prefer-offline
+      - name: Instalar dependências com Bun
+        run: bun install --frozen-lockfile || bun install
 
       - name: Gerar build de produção
-        run: npm run build
+        run: bun run build
 
-      - name: Cache do Firebase CLI
-        id: cache-fb
-        uses: actions/cache@v4
-        with:
-          path: ~/.firebase-cli
-          key: ${{ runner.os }}-node22-fbtools-v1
-
-      - name: Instalar Firebase CLI
-        if: steps.cache-fb.outputs.cache-hit != 'true'
+      - name: Preparar binário único do Firebase CLI
         run: |
-          mkdir -p "$HOME/.firebase-cli"
-          npm install --prefix "$HOME/.firebase-cli" firebase-tools --no-audit --no-fund --silent
+          mkdir -p "$HOME/.local/bin"
+          if [ ! -x "$HOME/.local/bin/firebase-cli" ]; then
+            curl -sSLf --retry 3 https://github.com/firebase/firebase-tools/releases/latest/download/firebase-tools-linux -o "$HOME/.local/bin/firebase-cli"
+            chmod +x "$HOME/.local/bin/firebase-cli"
+          fi
 
       - name: Publicar no Firebase Hosting
         env:
@@ -60,12 +60,13 @@ jobs:
           RAW_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D }}
         run: |
           unset FIREBASE_TOKEN
-          FIREBASE_BIN="$HOME/.firebase-cli/node_modules/.bin/firebase"
+          FIREBASE_BIN="$HOME/.local/bin/firebase-cli"
           CREDENTIAL="${RAW_SA:-$RAW_SECRET}"
           if [ -z "$CREDENTIAL" ]; then
             echo "::error::Nenhum secret encontrado! Adicione FIREBASE_TOKEN ou FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D em Settings > Secrets and variables > Actions."
             exit 1
           fi
+          trap 'rm -f /tmp/firebase-sa.json' EXIT
           if printf '%s' "$CREDENTIAL" | grep -q '"private_key"'; then
             printf '%s' "$CREDENTIAL" > /tmp/firebase-sa.json
             export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
