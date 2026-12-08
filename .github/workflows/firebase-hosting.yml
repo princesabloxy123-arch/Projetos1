@@ -27,22 +27,19 @@ jobs:
 
       - name: Publicar no Firebase Hosting
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D }}
+          RAW_SECRET: ${{ secrets.FIREBASE_TOKEN }}
+          RAW_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D }}
         run: |
-          if [ -n "$FIREBASE_SA" ]; then
-            printf '%s' "$FIREBASE_SA" > /tmp/firebase-sa.json
-            export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
-            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive || { tail -n 60 firebase-debug.log; exit 1; }
-          elif [ -n "$FIREBASE_TOKEN" ]; then
-            if printf '%s' "$FIREBASE_TOKEN" | grep -q '"private_key"'; then
-              printf '%s' "$FIREBASE_TOKEN" > /tmp/firebase-sa.json
-              export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
-              npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive || { tail -n 60 firebase-debug.log; exit 1; }
-            else
-              npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive --token "$FIREBASE_TOKEN" || { tail -n 60 firebase-debug.log; exit 1; }
-            fi
-          else
+          unset FIREBASE_TOKEN
+          CREDENTIAL="${RAW_SA:-$RAW_SECRET}"
+          if [ -z "$CREDENTIAL" ]; then
             echo "::error::Nenhum secret encontrado! Adicione FIREBASE_TOKEN ou FIREBASE_SERVICE_ACCOUNT_PROJETOS_B9B0D em Settings > Secrets and variables > Actions."
             exit 1
+          fi
+          if printf '%s' "$CREDENTIAL" | grep -q '"private_key"'; then
+            printf '%s' "$CREDENTIAL" > /tmp/firebase-sa.json
+            export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive || { tail -n 60 firebase-debug.log; exit 1; }
+          else
+            npx firebase-tools deploy --only hosting --project projetos-b9b0d --non-interactive --token "$CREDENTIAL" || { tail -n 60 firebase-debug.log; exit 1; }
           fi
