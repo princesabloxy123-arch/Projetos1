@@ -1,6 +1,7 @@
 import {
   onAuthStateChanged,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -152,17 +153,35 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         setAuthError(
           'Ative o login por E-mail/senha no Console do Firebase (Authentication > Sign-in method).'
         );
-      } else if (
-        code === 'auth/invalid-credential' ||
-        code === 'auth/wrong-password' ||
-        code === 'auth/user-not-found'
-      ) {
+      } else if (code === 'auth/user-not-found') {
+        setAuthError(
+          'Conta de administrador ainda não criada no Firebase Authentication. Cadastre o e-mail e a senha no Console do Firebase.'
+        );
+      } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
         setAuthError('Senha incorreta.');
       } else if (code === 'auth/too-many-requests') {
         setAuthError('Muitas tentativas seguidas. Aguarde um instante e tente novamente.');
       } else {
         setAuthError('Não foi possível validar a senha no momento.');
       }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSendPasswordReset = async () => {
+    setAuthError('');
+    setAuthInfoMessage('');
+    setAuthLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, ADMIN_EMAIL);
+      setAuthInfoMessage(
+        `Link para definir ou alterar a senha enviado para ${ADMIN_EMAIL}.`
+      );
+    } catch {
+      setAuthError(
+        'Não foi possível enviar o e-mail de redefinição. Verifique no Console do Firebase se o login por E-mail/senha está ativo.'
+      );
     } finally {
       setAuthLoading(false);
     }
@@ -379,6 +398,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 />
               </div>
 
+              {authInfoMessage && (
+                <p className="text-xs font-medium text-emerald-400">{authInfoMessage}</p>
+              )}
               {authError && (
                 <p className="text-xs font-medium text-rose-400">{authError}</p>
               )}
@@ -389,6 +411,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
               >
                 {authLoading ? 'Verificando...' : 'Entrar no Painel'}
+              </button>
+
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={handleSendPasswordReset}
+                className="w-full text-center text-xs font-medium text-zinc-400 transition-colors hover:text-emerald-400 disabled:opacity-60"
+              >
+                Definir ou alterar senha por e-mail
               </button>
             </form>
           </div>

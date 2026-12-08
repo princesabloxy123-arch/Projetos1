@@ -1,24 +1,36 @@
-import { Check, Copy, MessageCircle, Plus } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import { Check, Copy, MessageCircle, Pause, Play, Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
-import { buildWhatsappHref, parseVideoSource } from '../utils/video';
-import { SideMiniCard } from './ProjectColumn';
+import { buildWhatsappHref } from '../utils/video';
+import { VercelPreviewCard } from './VercelPreviewCard';
 
 interface CenterPresentationProps {
   config: PortfolioConfig;
-  onOpenAdminVideo: () => void;
+  viewerPaused?: boolean;
+  motionPaused?: boolean;
+  manualPaused?: boolean;
+  onHoverChange?: (hovered: boolean) => void;
+  onToggleMotionPause?: () => void;
   onOpenAdminProjects: () => void;
   onExpandProject: (project: ProjectItem) => void;
 }
 
+const MAX_AUTO_LIVE_SLOTS = 4;
+
 export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
-  onOpenAdminVideo,
+  viewerPaused = false,
+  motionPaused = false,
+  manualPaused,
+  onHoverChange,
+  onToggleMotionPause,
   onOpenAdminProjects,
   onExpandProject,
 }) => {
+  const isManuallyPaused = manualPaused ?? motionPaused;
   const [copied, setCopied] = useState(false);
-  const parsedVideo = parseVideoSource(config.videoUrl);
+  const [loadSlot, setLoadSlot] = useState(0);
+  const marqueeRef = useRef<HTMLDivElement>(null);
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
   const visibleProjects = useMemo(
@@ -32,18 +44,31 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   const marqueeItems = useMemo(() => {
     if (visibleProjects.length === 0) return [];
     if (visibleProjects.length === 1) {
-      return [...visibleProjects, ...visibleProjects, ...visibleProjects, ...visibleProjects];
-    }
-    if (visibleProjects.length === 2) {
-      return [...visibleProjects, ...visibleProjects, ...visibleProjects];
-    }
-    if (visibleProjects.length === 3) {
       return [...visibleProjects, ...visibleProjects];
     }
     return visibleProjects;
   }, [visibleProjects]);
 
-  const durationSeconds = Math.max(45, marqueeItems.length * 14);
+  const durationSeconds = Math.max(105, marqueeItems.length * 48);
+  const keepAlive = marqueeItems.length <= 8;
+
+  useEffect(() => {
+    setLoadSlot(0);
+  }, [marqueeItems.length]);
+
+  useEffect(() => {
+    if (motionPaused) return;
+    const maxSlots = Math.min(MAX_AUTO_LIVE_SLOTS, marqueeItems.length * 2) - 1;
+    if (loadSlot >= maxSlots) return;
+    const timer = window.setTimeout(() => {
+      setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [loadSlot, marqueeItems.length, motionPaused]);
+
+  const advanceLoadSlot = useCallback((slotIdx: number) => {
+    setLoadSlot((prev) => (prev <= slotIdx ? Math.min(MAX_AUTO_LIVE_SLOTS - 1, slotIdx + 1) : prev));
+  }, []);
 
   const handleCopyNumber = async () => {
     try {
@@ -58,97 +83,55 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   return (
     <section
       id="apresentacao"
-      className="flex flex-col gap-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-6"
+      className="flex flex-col gap-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-7"
     >
-      {/* Top Description (Descrição em Cima) */}
-      <div className="space-y-2.5 text-center">
+      {/* Top Heading: Apresentação, Meus Projetos & Raimundo Netto */}
+      <div className="space-y-2 text-center">
         {config.topKicker && (
-          <p className="text-xs font-medium tracking-wide text-emerald-400">
+          <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
             {config.topKicker}
           </p>
         )}
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+        <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
           {config.topTitle}
         </h1>
         {config.topDescription && (
-          <p className="mx-auto max-w-prose text-sm sm:text-[15px] leading-relaxed text-zinc-300">
+          <p className="mx-auto max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
             {config.topDescription}
           </p>
         )}
       </div>
 
-      {/* Central Presentation Video */}
-      <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-        {parsedVideo.kind !== 'none' && (
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-800/90 bg-zinc-950 px-3.5 py-2">
-            <span className="truncate text-xs font-medium text-zinc-300">
-              {config.videoTitle || 'Vídeo de Apresentação'}
-            </span>
+      {/* Moving Projects Showcase in the Center */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-end gap-2 px-0.5">
+          {onToggleMotionPause && marqueeItems.length > 0 && (
             <button
               type="button"
-              onClick={onOpenAdminVideo}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white shrink-0"
-              title="Alterar vídeo"
-              aria-label="Alterar vídeo"
+              onClick={onToggleMotionPause}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                isManuallyPaused
+                  ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:text-emerald-200'
+                  : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:text-white'
+              }`}
+              title={
+                isManuallyPaused ? 'Retomar movimento da vitrine' : 'Pausar movimento para visualizar'
+              }
             >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        <div className="relative aspect-video w-full bg-zinc-950">
-          {parsedVideo.kind === 'youtube' || parsedVideo.kind === 'vimeo' ? (
-            <iframe
-              src={parsedVideo.src}
-              title={config.videoTitle || 'Vídeo de apresentação dos projetos'}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="h-full w-full border-0"
-            />
-          ) : parsedVideo.kind === 'direct' ? (
-            <video
-              key={parsedVideo.src}
-              src={parsedVideo.src}
-              poster={config.videoPoster || undefined}
-              controls
-              playsInline
-              preload="metadata"
-              className="h-full w-full bg-black object-contain"
-            />
-          ) : (
-            <div className="relative h-full w-full overflow-hidden">
-              {config.videoPoster ? (
-                <img
-                  src={config.videoPoster}
-                  alt="Capa da apresentação em vídeo"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
+              {isManuallyPaused ? (
+                <>
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Retomar</span>
+                </>
               ) : (
-                <div className="h-full w-full bg-zinc-900" />
+                <>
+                  <Pause className="h-3.5 w-3.5" />
+                  <span>Pausar</span>
+                </>
               )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />
-              <button
-                type="button"
-                onClick={onOpenAdminVideo}
-                className="absolute top-2.5 right-2.5 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-700/80 bg-zinc-950/85 text-zinc-200 backdrop-blur-sm transition-colors hover:border-zinc-500 hover:text-white"
-                title="Inserir vídeo central"
-                aria-label="Inserir vídeo central"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+            </button>
           )}
-        </div>
-      </div>
 
-      {/* Single Moving Projects Rail in the Center */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <span className="text-xs font-medium text-zinc-400">
-            Projetos em destaque
-          </span>
           <button
             type="button"
             onClick={onOpenAdminProjects}
@@ -161,37 +144,71 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         </div>
 
         {marqueeItems.length > 0 ? (
-          <div className="marquee-container relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/70 py-2.5">
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#09090B] to-transparent" />
-            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#09090B] to-transparent" />
-
+          <div
+            ref={marqueeRef}
+            onMouseEnter={() => onHoverChange?.(true)}
+            onMouseLeave={() => onHoverChange?.(false)}
+            className={`marquee-container relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/40 py-4 ${
+              motionPaused ? 'is-paused' : ''
+            }`}
+          >
             <div
               className="animate-horizontal-marquee flex w-max"
-              style={{ ['--marquee-duration' as string]: `${durationSeconds}s` }}
+              style={{
+                ['--marquee-duration' as string]: `${durationSeconds}s`,
+                animationDuration: `${durationSeconds}s`,
+              }}
             >
-              <div className="flex gap-3 pr-3">
+              <div className="flex gap-6 pr-6">
                 {marqueeItems.map((item, idx) => (
-                  <div key={`center-a-${item.id}-${idx}`} className="w-[210px] sm:w-[240px] shrink-0">
-                    <SideMiniCard item={item} onExpand={onExpandProject} />
+                  <div
+                    key={`center-a-${item.id}-${idx}`}
+                    className="w-[360px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
+                  >
+                    <VercelPreviewCard
+                      project={item}
+                      onExpand={onExpandProject}
+                      lazyMount
+                      keepAlive={keepAlive}
+                      canAutoLoad={idx <= loadSlot && idx < MAX_AUTO_LIVE_SLOTS}
+                      onLoadSettled={() => advanceLoadSlot(idx)}
+                      viewerRootRef={marqueeRef}
+                      viewerPaused={viewerPaused}
+                    />
                   </div>
                 ))}
               </div>
-              <div className="flex gap-3 pr-3" aria-hidden="true">
-                {marqueeItems.map((item, idx) => (
-                  <div key={`center-b-${item.id}-${idx}`} className="w-[210px] sm:w-[240px] shrink-0">
-                    <SideMiniCard item={item} onExpand={onExpandProject} />
-                  </div>
-                ))}
+              <div className="flex gap-6 pr-6" aria-hidden="true">
+                {marqueeItems.map((item, idx) => {
+                  const slotIdx = idx + marqueeItems.length;
+                  return (
+                    <div
+                      key={`center-b-${item.id}-${idx}`}
+                      className="w-[360px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
+                    >
+                      <VercelPreviewCard
+                        project={item}
+                        onExpand={onExpandProject}
+                        lazyMount
+                        keepAlive={keepAlive}
+                        canAutoLoad={slotIdx <= loadSlot && slotIdx < MAX_AUTO_LIVE_SLOTS}
+                        onLoadSettled={() => advanceLoadSlot(slotIdx)}
+                        viewerRootRef={marqueeRef}
+                        viewerPaused={viewerPaused}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-5 text-center">
-            <p className="text-xs text-zinc-400">Nenhum link postado ainda</p>
+          <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-7 text-center">
+            <p className="text-sm text-zinc-400">Nenhum link postado ainda</p>
             <button
               type="button"
               onClick={onOpenAdminProjects}
-              className="mt-2.5 inline-flex items-center gap-1 rounded-md bg-zinc-100 px-3 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-white"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
             >
               Postar link
             </button>
@@ -199,19 +216,21 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         )}
       </div>
 
-      {/* Bottom Description (Descrição em Baixo) */}
-      <div className="space-y-2 border-t border-zinc-800/80 pt-5 text-center">
-        {config.bottomTitle && (
-          <h2 className="font-display text-lg font-semibold tracking-tight text-zinc-100 [text-wrap:balance]">
-            {config.bottomTitle}
-          </h2>
-        )}
-        {config.bottomDescription && (
-          <p className="mx-auto max-w-prose text-sm leading-relaxed text-zinc-300 whitespace-pre-line">
-            {config.bottomDescription}
-          </p>
-        )}
-      </div>
+      {/* Bottom Description */}
+      {(config.bottomTitle || config.bottomDescription) && (
+        <div className="space-y-2 border-t border-zinc-800/80 pt-5 text-center">
+          {config.bottomTitle && (
+            <h2 className="font-display text-lg font-semibold tracking-tight text-zinc-100 [text-wrap:balance]">
+              {config.bottomTitle}
+            </h2>
+          )}
+          {config.bottomDescription && (
+            <p className="mx-auto max-w-prose text-sm leading-relaxed text-zinc-300 whitespace-pre-line">
+              {config.bottomDescription}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* WhatsApp Direct Contact Block */}
       <div

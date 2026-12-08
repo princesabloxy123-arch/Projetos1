@@ -2,6 +2,7 @@ import { Lock, MessageCircle } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
+import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { DEFAULT_PORTFOLIO_CONFIG } from './defaults';
 import type { PortfolioConfig, ProjectItem } from './types';
 import { buildWhatsappHref } from './utils/video';
@@ -46,6 +47,41 @@ export default function App() {
   const [expandedProject, setExpandedProject] = useState<ProjectItem | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('projects');
+  const [motionPaused, setMotionPaused] = useState(false);
+  const [stripHovered, setStripHovered] = useState(false);
+  const allMotionPaused = motionPaused || stripHovered;
+
+  useEffect(() => {
+    const seen = new Set<string>();
+    const links: HTMLLinkElement[] = [];
+    for (const project of config.projects) {
+      if (!project.visible || !project.url) continue;
+      try {
+        const origin = new URL(project.url).origin;
+        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 12) {
+          seen.add(origin);
+          if (!document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
+            const dns = document.createElement('link');
+            dns.rel = 'dns-prefetch';
+            dns.href = origin;
+            const pre = document.createElement('link');
+            pre.rel = 'preconnect';
+            pre.href = origin;
+            pre.crossOrigin = 'anonymous';
+            document.head.append(dns, pre);
+            links.push(dns, pre);
+          }
+        }
+      } catch {
+        // ignore invalid urls
+      }
+    }
+    return () => {
+      for (const link of links) {
+        link.remove();
+      }
+    };
+  }, [config.projects]);
 
   useEffect(() => {
     let active = true;
@@ -74,17 +110,37 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
-      <main className="mx-auto w-full max-w-4xl flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-6">
+      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 px-3 sm:px-6 pt-4 pb-6">
+        <MiniProjectMarquee
+          projects={config.projects}
+          onExpandProject={setExpandedProject}
+          paused={allMotionPaused}
+          onHoverChange={setStripHovered}
+          initialDelayMs={550}
+        />
+
         <CenterPresentation
           config={config}
-          onOpenAdminVideo={() => openAdmin('video')}
+          viewerPaused={Boolean(expandedProject)}
+          motionPaused={allMotionPaused}
+          manualPaused={motionPaused}
+          onHoverChange={setStripHovered}
+          onToggleMotionPause={() => setMotionPaused((prev) => !prev)}
           onOpenAdminProjects={() => openAdmin('projects')}
           onExpandProject={setExpandedProject}
+        />
+
+        <MiniProjectMarquee
+          projects={config.projects}
+          onExpandProject={setExpandedProject}
+          paused={allMotionPaused}
+          onHoverChange={setStripHovered}
+          initialDelayMs={950}
         />
       </main>
 
       <footer className="border-t border-zinc-800/80 bg-zinc-950/70">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-3 px-4 sm:px-6 py-3.5 text-xs text-zinc-500">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-end gap-3 px-4 sm:px-6 py-3.5 text-xs text-zinc-500">
           <div className="flex items-center gap-3">
             <a
               href={whatsappHref}
@@ -108,7 +164,7 @@ export default function App() {
       </footer>
 
       {expandedProject && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />}>
           <ProjectLightboxModal
             project={expandedProject}
             onClose={() => setExpandedProject(null)}

@@ -7,9 +7,13 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-anchor: none;
+  }
+
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
   }
 
   h1, h2, h3, .font-display {
@@ -35,21 +39,22 @@
   }
 }
 
+.marquee-container {
+  overflow-anchor: none;
+  touch-action: pan-y;
+}
+
 .animate-vertical-marquee {
   animation: vertical-marquee-up var(--marquee-duration, 24s) linear infinite;
   will-change: transform;
 }
 
 .animate-horizontal-marquee {
-  animation: horizontal-marquee-left var(--marquee-duration, 28s) linear infinite;
+  animation: horizontal-marquee-left var(--marquee-duration, 180s) linear infinite;
   will-change: transform;
 }
 
-.marquee-container:hover .animate-vertical-marquee,
-.marquee-container:focus-within .animate-vertical-marquee,
 .marquee-container.is-paused .animate-vertical-marquee,
-.marquee-container:hover .animate-horizontal-marquee,
-.marquee-container:focus-within .animate-horizontal-marquee,
 .marquee-container.is-paused .animate-horizontal-marquee {
   animation-play-state: paused;
 }

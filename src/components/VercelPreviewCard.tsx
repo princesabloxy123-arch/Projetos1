@@ -1,80 +1,203 @@
-import { ExternalLink, Globe, Maximize2, Monitor, Smartphone } from 'lucide-react';
+import {
+  ExternalLink,
+  Globe,
+  Loader2,
+  Maximize2,
+  Monitor,
+  Pause,
+  Play,
+  Smartphone,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import type { ProjectItem } from '../types';
-import { getDisplayHost, isSafeHttpOrRelativeUrl, parseVideoSource } from '../utils/video';
+import {
+  getDisplayHost,
+  getYoutubeVideoId,
+  isSafeHttpOrRelativeUrl,
+  parseVideoSource,
+} from '../utils/video';
 
 interface VercelPreviewCardProps {
   project: ProjectItem;
   onExpand: (project: ProjectItem) => void;
   compact?: boolean;
+  lazyMount?: boolean;
+  keepAlive?: boolean;
+  canAutoLoad?: boolean;
+  onLoadSettled?: () => void;
+  viewerRootRef?: React.RefObject<HTMLDivElement | null>;
+  viewerPaused?: boolean;
 }
 
 export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   project,
   onExpand,
   compact = false,
+  lazyMount = false,
+  keepAlive = false,
+  canAutoLoad = true,
+  onLoadSettled,
+  viewerRootRef,
+  viewerPaused = false,
 }) => {
+  const shouldLazyMount = compact || lazyMount;
   const [viewMode, setViewMode] = useState<'live' | 'poster'>(
     project.previewMode === 'poster' && project.thumbnailUrl ? 'poster' : 'live'
   );
   const [deviceFrame, setDeviceFrame] = useState<'desktop' | 'mobile'>('desktop');
   const [imgFailed, setImgFailed] = useState(false);
-  const [isNearViewport, setIsNearViewport] = useState(!compact);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [hasEnteredViewer, setHasEnteredViewer] = useState(!shouldLazyMount);
+  const [isInViewer, setIsInViewer] = useState(!shouldLazyMount);
+  const [isPlayingMedia, setIsPlayingMedia] = useState(false);
+  const [manualMuted, setManualMuted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(280);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const embedIframeRef = useRef<HTMLIFrameElement>(null);
+  const [containerWidth, setContainerWidth] = useState(680);
+
+  const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
+  const displayHost = getDisplayHost(safeUrl);
+  const parsedVideo = parseVideoSource(safeUrl);
+  const youtubeId = getYoutubeVideoId(safeUrl);
+  const isDirectVideoLink =
+    parsedVideo.kind === 'youtube' ||
+    parsedVideo.kind === 'vimeo' ||
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeUrl);
+
+  const coverImage =
+    project.thumbnailUrl ||
+    (youtubeId ? `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg` : '');
+
+  const [manualLive, setManualLive] = useState(false);
+  const isActiveInViewer = isInViewer && !viewerPaused;
+  const allowFrontFrame = canAutoLoad || manualLive;
+  const shouldShowFrontFrame =
+    allowFrontFrame && (keepAlive ? hasEnteredViewer && !viewerPaused : isActiveInViewer);
+  const isAudioOn = isActiveInViewer && isPlayingMedia && !manualMuted;
 
   useEffect(() => {
     setViewMode(project.previewMode === 'poster' && project.thumbnailUrl ? 'poster' : 'live');
-  }, [project.previewMode, project.thumbnailUrl]);
+    setIsPlayingMedia(false);
+    setManualLive(false);
+  }, [project.id, project.previewMode, project.thumbnailUrl]);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [project.thumbnailUrl]);
+  }, [coverImage]);
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [viewMode, project.url, deviceFrame]);
+
+  useEffect(() => {
+    if (iframeLoaded && onLoadSettled) {
+      onLoadSettled();
+    }
+  }, [iframeLoaded, onLoadSettled]);
+
+  // Pause video/audio automatically whenever the card leaves the viewer panel
+  useEffect(() => {
+    if (!isActiveInViewer && isPlayingMedia) {
+      setIsPlayingMedia(false);
+    }
+  }, [isActiveInViewer, isPlayingMedia]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    if (!compact || typeof IntersectionObserver === 'undefined') {
-      setIsNearViewport(true);
+    if (!shouldLazyMount || typeof IntersectionObserver === 'undefined') {
+      setIsInViewer(true);
+      setHasEnteredViewer(true);
       return;
     }
 
     const io = new IntersectionObserver(
       (entries) => {
-        setIsNearViewport(entries.some((entry) => entry.isIntersecting));
+        const visible = entries.some((entry) => entry.isIntersecting);
+        setIsInViewer(visible);
+        if (visible) {
+          setHasEnteredViewer(true);
+        }
       },
-      { rootMargin: '120px' }
+      {
+        root: viewerRootRef?.current ?? null,
+        rootMargin: '0px',
+        threshold: 0.15,
+      }
     );
     io.observe(el);
 
     return () => {
       io.disconnect();
     };
-  }, [compact]);
+  }, [shouldLazyMount, viewerRootRef]);
+
+  // Direct <video> stays paused on first frame until the user presses Play, and pauses when leaving
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (isActiveInViewer && isPlayingMedia) {
+      video.muted = manualMuted;
+      video.play().catch(() => {
+        video.muted = true;
+        video.play().catch(() => {});
+      });
+    } else {
+      video.muted = true;
+      video.pause();
+    }
+  }, [isActiveInViewer, isPlayingMedia, manualMuted]);
+
+  // Control YouTube / Vimeo embed audio & playback when active
+  useEffect(() => {
+    const win = embedIframeRef.current?.contentWindow;
+    if (!win || !iframeLoaded) return;
+
+    if (parsedVideo.kind === 'youtube') {
+      if (isActiveInViewer && isPlayingMedia) {
+        win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+        win.postMessage(
+          JSON.stringify({
+            event: 'command',
+            func: manualMuted ? 'mute' : 'unMute',
+            args: [],
+          }),
+          '*'
+        );
+      } else {
+        win.postMessage(JSON.stringify({ event: 'command', func: 'mute', args: [] }), '*');
+        win.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+      }
+    } else if (parsedVideo.kind === 'vimeo') {
+      if (isActiveInViewer && isPlayingMedia) {
+        win.postMessage(JSON.stringify({ method: 'play' }), '*');
+        win.postMessage(JSON.stringify({ method: 'setVolume', value: manualMuted ? 0 : 1 }), '*');
+      } else {
+        win.postMessage(JSON.stringify({ method: 'setVolume', value: 0 }), '*');
+        win.postMessage(JSON.stringify({ method: 'pause' }), '*');
+      }
+    }
+  }, [isActiveInViewer, isPlayingMedia, manualMuted, iframeLoaded, parsedVideo.kind]);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || viewMode !== 'live' || !isNearViewport) return;
+    if (!el || viewMode !== 'live' || !shouldShowFrontFrame) return;
     const update = () => {
-      setContainerWidth(el.clientWidth || 280);
+      setContainerWidth(el.clientWidth || 680);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [viewMode, isNearViewport]);
+  }, [viewMode, shouldShowFrontFrame]);
 
-  const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
-  const displayHost = getDisplayHost(safeUrl);
-  const parsedVideo = parseVideoSource(safeUrl);
-  const isDirectVideoLink =
-    parsedVideo.kind === 'youtube' ||
-    parsedVideo.kind === 'vimeo' ||
-    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeUrl);
-
-  const targetWidth = deviceFrame === 'desktop' ? 1024 : 390;
-  const targetHeight = deviceFrame === 'desktop' ? 640 : 680;
+  const targetWidth = deviceFrame === 'desktop' ? 960 : 390;
+  const targetHeight = deviceFrame === 'desktop' ? 600 : 680;
   const scale = Math.min(1, containerWidth / targetWidth);
 
   return (
@@ -99,14 +222,62 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         </a>
 
         <div className="flex items-center gap-1 shrink-0">
+          {isDirectVideoLink && (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsPlayingMedia((p) => !p)}
+                className={`inline-flex h-6 items-center gap-1 rounded border px-1.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  isPlayingMedia && isActiveInViewer
+                    ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-300'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white'
+                }`}
+                title={isPlayingMedia ? 'Pausar vídeo' : 'Reproduzir vídeo'}
+              >
+                {isPlayingMedia && isActiveInViewer ? (
+                  <>
+                    <Pause className="h-2.5 w-2.5" />
+                    <span>Pausar</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-2.5 w-2.5" />
+                    <span>Play</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setManualMuted((m) => !m)}
+                className={`inline-flex h-6 w-6 items-center justify-center rounded border transition-colors ${
+                  isAudioOn
+                    ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-400 hover:text-emerald-300'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
+                }`}
+                title={isAudioOn ? 'Silenciar áudio' : 'Ativar áudio'}
+                aria-label={isAudioOn ? 'Silenciar áudio' : 'Ativar áudio'}
+              >
+                {isAudioOn ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+              </button>
+            </>
+          )}
+
           {!isDirectVideoLink && (
             <button
               type="button"
-              onClick={() => setViewMode((prev) => (prev === 'live' ? 'poster' : 'live'))}
+              onClick={() => {
+                if (viewMode === 'live') {
+                  setViewMode('poster');
+                } else {
+                  setManualLive(true);
+                  setViewMode('live');
+                }
+              }}
               className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white whitespace-nowrap shrink-0"
-              title={viewMode === 'live' ? 'Mostrar capa visual' : 'Carregar site ao vivo'}
+              title={viewMode === 'live' ? 'Mostrar capa leve' : 'Carregar tela inicial'}
             >
-              {viewMode === 'live' ? 'Capa' : 'Ao Vivo'}
+              {viewMode === 'live' ? 'Leve' : 'Tela'}
             </button>
           )}
 
@@ -149,74 +320,146 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         </div>
       </div>
 
-      {/* Preview Viewport — medium-to-small compact proportion */}
+      {/* Preview Viewport — First screen / paused front preview by default so the page stays light */}
       <div
         ref={containerRef}
         className={`relative w-full overflow-hidden bg-zinc-950 ${
-          compact ? 'aspect-[16/10]' : 'aspect-[16/10] min-h-[220px]'
+          compact ? 'aspect-[16/10]' : 'aspect-[16/10] min-h-[260px] sm:min-h-[340px] md:min-h-[400px]'
         }`}
       >
         {isDirectVideoLink ? (
           parsedVideo.kind === 'youtube' || parsedVideo.kind === 'vimeo' ? (
-            <iframe
-              src={parsedVideo.src}
-              title={project.title}
-              loading="lazy"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="h-full w-full border-0"
-            />
+            isPlayingMedia && isActiveInViewer ? (
+              <div className="relative h-full w-full bg-zinc-950">
+                {!iframeLoaded && (
+                  <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md bg-zinc-950/85 px-2 py-1 text-[10px] text-zinc-300">
+                    <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                    <span>Carregando...</span>
+                  </div>
+                )}
+                <iframe
+                  ref={embedIframeRef}
+                  src={parsedVideo.src}
+                  title={project.title}
+                  onLoad={() => setIframeLoaded(true)}
+                  allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsPlayingMedia(true)}
+                className="relative flex h-full w-full items-center justify-center bg-zinc-950 text-center"
+                title={`Reproduzir ${project.title}`}
+              >
+                {coverImage && !imgFailed ? (
+                  <img
+                    src={coverImage}
+                    alt={`Capa de ${project.title}`}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-6">
+                    <p className="font-display text-base font-semibold text-zinc-200">
+                      {project.title}
+                    </p>
+                    <p className="mt-1 font-mono text-xs text-zinc-500">{displayHost}</p>
+                  </div>
+                )}
+                <span className="absolute inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
+                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                </span>
+              </button>
+            )
           ) : (
-            <video
-              src={parsedVideo.src}
-              poster={project.thumbnailUrl || undefined}
-              muted
-              loop
-              autoPlay
-              playsInline
-              controls
-              className="h-full w-full object-cover"
-            />
+            <div className="relative h-full w-full bg-zinc-950">
+              <video
+                ref={videoRef}
+                src={`${parsedVideo.src}#t=0.1`}
+                poster={project.thumbnailUrl || undefined}
+                muted={!isAudioOn}
+                loop
+                playsInline
+                preload="metadata"
+                controls={isPlayingMedia}
+                className="h-full w-full object-cover"
+              />
+              {!isPlayingMedia && (
+                <button
+                  type="button"
+                  onClick={() => setIsPlayingMedia(true)}
+                  className="absolute inset-0 flex items-center justify-center"
+                  aria-label={`Reproduzir ${project.title}`}
+                >
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
+                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                  </span>
+                </button>
+              )}
+            </div>
           )
         ) : viewMode === 'live' ? (
           <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-zinc-950">
+            {!iframeLoaded && shouldShowFrontFrame && (
+              <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950/85 px-2 py-1 text-[10px] text-zinc-300">
+                <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                <span>Carregando...</span>
+              </div>
+            )}
+
             <div
+              inert
               style={{
                 width: `${targetWidth}px`,
                 height: `${targetHeight}px`,
                 transform: `scale(${scale})`,
                 transformOrigin: 'top center',
               }}
-              className="pointer-events-none shrink-0 bg-white"
+              className="pointer-events-none shrink-0 bg-zinc-950"
             >
-              {isNearViewport ? (
+              {shouldShowFrontFrame ? (
                 <iframe
                   src={safeUrl}
                   title={project.title}
-                  loading="lazy"
+                  tabIndex={-1}
                   referrerPolicy="no-referrer"
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                  className="h-full w-full border-0"
+                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  onLoad={() => setIframeLoaded(true)}
+                  className="h-full w-full border-0 bg-transparent"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-xs text-zinc-500">
-                  {displayHost}
+                <div className="flex h-full w-full flex-col items-center justify-center bg-zinc-950 p-6 text-center">
+                  <Globe className="mb-2 h-8 w-8 text-zinc-700" />
+                  <p className="font-display text-lg font-semibold text-zinc-300">{project.title}</p>
+                  <p className="mt-1 font-mono text-sm text-zinc-500">{displayHost}</p>
                 </div>
               )}
             </div>
 
-            {/* Full-card clickable overlay so tapping/clicking anywhere opens the project */}
+            {/* Full-card clickable overlay so tapping/clicking opens the project without darkening the preview */}
             <a
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`Abrir projeto ${project.title}`}
-              className="absolute inset-0 z-10 flex items-end justify-between bg-gradient-to-t from-black/75 via-transparent to-transparent px-2.5 pb-2 opacity-90 sm:opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-            >
-              <span className="text-[11px] font-medium text-emerald-300">
-                Abrir projeto ↗
-              </span>
-            </a>
+              className="absolute inset-0 z-20"
+            />
+
+            {!allowFrontFrame && (
+              <button
+                type="button"
+                onClick={() => setManualLive(true)}
+                className="absolute bottom-3 right-3 z-30 rounded-lg border border-zinc-700 bg-zinc-900/90 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white"
+              >
+                Carregar tela
+              </button>
+            )}
           </div>
         ) : (
           <a
@@ -226,9 +469,9 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             aria-label={`Abrir projeto ${project.title}`}
             className="relative block h-full w-full"
           >
-            {project.thumbnailUrl && !imgFailed ? (
+            {coverImage && !imgFailed ? (
               <img
-                src={project.thumbnailUrl}
+                src={coverImage}
                 alt={`Prévia do projeto ${project.title}`}
                 loading="lazy"
                 decoding="async"
@@ -245,12 +488,6 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 </p>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-            <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-emerald-300">
-                Abrir projeto ↗
-              </span>
-            </div>
           </a>
         )}
       </div>
@@ -260,10 +497,16 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         href={safeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="block border-t border-zinc-800/70 px-3 py-2 transition-colors hover:bg-zinc-800/40"
+        className={`block border-t border-zinc-800/70 transition-colors hover:bg-zinc-800/40 ${
+          compact ? 'px-3 py-2' : 'px-4 py-3'
+        }`}
       >
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-display text-xs font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors truncate">
+          <h3
+            className={`font-display font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors truncate ${
+              compact ? 'text-xs' : 'text-sm sm:text-base'
+            }`}
+          >
             {project.title}
           </h3>
           <span className="text-[11px] text-zinc-500 whitespace-nowrap shrink-0">
@@ -271,7 +514,11 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
           </span>
         </div>
         {project.description && (
-          <p className="mt-0.5 text-[11px] leading-snug text-zinc-400 line-clamp-2">
+          <p
+            className={`mt-0.5 leading-snug text-zinc-400 line-clamp-2 ${
+              compact ? 'text-[11px]' : 'text-xs'
+            }`}
+          >
             {project.description}
           </p>
         )}

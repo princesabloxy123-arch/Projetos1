@@ -1,7 +1,7 @@
-import { ExternalLink, Globe, Monitor, Smartphone, X } from 'lucide-react';
+import { ExternalLink, Globe, Loader2, Monitor, Smartphone, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import type { ProjectItem } from '../types';
-import { getDisplayHost, isSafeHttpOrRelativeUrl } from '../utils/video';
+import { getDisplayHost, isSafeHttpOrRelativeUrl, parseVideoSource } from '../utils/video';
 
 interface ProjectLightboxModalProps {
   project: ProjectItem | null;
@@ -14,10 +14,14 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
 }) => {
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
   const [mode, setMode] = useState<'live' | 'poster'>('live');
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
 
   useEffect(() => {
     if (!project) return;
     setMode(project.previewMode === 'poster' && project.thumbnailUrl ? 'poster' : 'live');
+    setIframeLoaded(false);
+    setSlowLoad(false);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -25,9 +29,25 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
     return () => window.removeEventListener('keydown', handleKey);
   }, [project, onClose]);
 
+  useEffect(() => {
+    setIframeLoaded(false);
+    setSlowLoad(false);
+    if (!project || mode !== 'live') return;
+    const timer = window.setTimeout(() => {
+      setSlowLoad(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [project, mode, device]);
+
   if (!project) return null;
 
   const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
+  const displayHost = getDisplayHost(safeUrl);
+  const parsedVideo = parseVideoSource(safeUrl);
+  const isDirectVideoLink =
+    parsedVideo.kind === 'youtube' ||
+    parsedVideo.kind === 'vimeo' ||
+    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeUrl);
 
   return (
     <div
@@ -38,7 +58,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950"
+        className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top toolbar */}
@@ -54,7 +74,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
                 {project.title}
               </h3>
               <p className="font-mono text-xs text-zinc-400 truncate">
-                {getDisplayHost(safeUrl)}
+                {displayHost}
               </p>
             </div>
           </div>
@@ -68,7 +88,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
               {mode === 'live' ? 'Ver Capa' : 'Ver Ao Vivo'}
             </button>
 
-            {mode === 'live' && (
+            {mode === 'live' && !isDirectVideoLink && (
               <div className="hidden sm:flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
                 <button
                   type="button"
@@ -121,23 +141,75 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
         {/* Content */}
         <div className="flex flex-1 items-center justify-center overflow-auto bg-zinc-950 p-3 sm:p-5">
           {mode === 'live' ? (
-            <div
-              className={`h-full overflow-hidden rounded-xl border border-zinc-800 bg-white transition-all duration-200 ${
-                device === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
-              }`}
-            >
-              <iframe
-                src={safeUrl}
-                title={project.title}
-                referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                className="h-full w-full border-0"
-              />
-            </div>
+            isDirectVideoLink ? (
+              parsedVideo.kind === 'youtube' || parsedVideo.kind === 'vimeo' ? (
+                <div className="relative h-full w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+                  {!iframeLoaded && (
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-zinc-950 text-xs text-zinc-300">
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
+                      <span>Carregando vídeo...</span>
+                    </div>
+                  )}
+                  <iframe
+                    src={parsedVideo.src}
+                    title={project.title}
+                    onLoad={() => setIframeLoaded(true)}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className={`h-full w-full border-0 transition-opacity duration-200 ${
+                      iframeLoaded ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                </div>
+              ) : (
+                <video
+                  src={parsedVideo.src}
+                  poster={project.thumbnailUrl || undefined}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  className="max-h-full max-w-full rounded-xl border border-zinc-800 bg-black"
+                />
+              )
+            ) : (
+              <div
+                className={`relative h-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 transition-all duration-200 ${
+                  device === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
+                }`}
+              >
+                {!iframeLoaded && (
+                  <div className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-xs text-zinc-200 shadow-lg">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                    <span>Carregando...</span>
+                    {slowLoad && (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-1 font-medium text-emerald-400 hover:text-emerald-300 underline"
+                      >
+                        Abrir em nova aba
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                <iframe
+                  src={safeUrl}
+                  title={project.title}
+                  referrerPolicy="no-referrer"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  onLoad={() => setIframeLoaded(true)}
+                  className="h-full w-full border-0 bg-transparent"
+                />
+              </div>
+            )
           ) : project.thumbnailUrl ? (
             <img
               src={project.thumbnailUrl}
               alt={project.title}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="max-h-full max-w-full rounded-xl border border-zinc-800 object-contain"
             />
