@@ -121,6 +121,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                 <img
                   src={config.videoPoster}
                   alt="Capa da apresentação em vídeo"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />

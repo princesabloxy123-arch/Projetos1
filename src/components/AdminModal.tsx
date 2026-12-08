@@ -22,12 +22,12 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { ADMIN_EMAIL } from '../defaults';
 import {
-  ADMIN_EMAIL,
   auth,
   fetchAllProjectsForAdmin,
   savePortfolioToFirestore,
-} from '../firebase';
+} from '../firebaseAdmin';
 import type { PortfolioConfig, ProjectItem, ProjectSide } from '../types';
 
 export type AdminTab = 'video' | 'projects' | 'whatsapp';

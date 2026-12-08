@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import {
   collection,
   doc,
@@ -9,21 +9,16 @@ import {
   getFirestore,
   limit,
   query,
-  serverTimestamp,
-  setDoc,
   where,
-  writeBatch,
-  type Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { ADMIN_EMAIL, DEFAULT_PORTFOLIO_CONFIG } from './defaults';
 import type { PortfolioConfig, ProjectItem } from './types';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
+export { ADMIN_EMAIL, DEFAULT_PORTFOLIO_CONFIG };
 
-export const ADMIN_EMAIL = 'pricianeoliveira85@gmail.com';
+export const app = initializeApp(firebaseConfig);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
 export enum OperationType {
   CREATE = 'create',
@@ -51,6 +46,12 @@ export interface FirestoreErrorInfo {
   };
 }
 
+let activeAuthUser: User | null = null;
+
+export function setActiveAuthUser(user: User | null): void {
+  activeAuthUser = user;
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -59,13 +60,13 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: activeAuthUser?.uid,
+      email: activeAuthUser?.email,
+      emailVerified: activeAuthUser?.emailVerified,
+      isAnonymous: activeAuthUser?.isAnonymous,
+      tenantId: activeAuthUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        activeAuthUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -88,27 +89,7 @@ async function testConnection() {
 }
 void testConnection();
 
-export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
-  brandName: 'Vitrine Studio',
-  topKicker: 'Apresentação',
-  topTitle: 'Meus Projetos',
-  topDescription: 'Raimundo Netto',
-  videoUrl: '',
-  videoPoster: '/src/assets/images/video_studio_poster_1796678147617.jpg',
-  videoTitle: 'Apresentação dos Projetos',
-  mirrorVideoOnSides: true,
-  bottomTitle: 'Gostou do nosso trabalho?',
-  bottomDescription:
-    'Entre em contato diretamente pelo WhatsApp para conversar sobre o seu projeto.',
-  whatsappNumber: '5596981153517',
-  whatsappDisplay: '(96) 98115-3517',
-  whatsappMessage:
-    'Olá! Vi seus projetos na vitrine e gostei muito do trabalho. Gostaria de conversar sobre um serviço!',
-  whatsappCtaLabel: 'Falar no WhatsApp',
-  projects: [],
-};
-
-function sanitizeHttpUrl(raw: string, allowAssets = false): string {
+export function sanitizeHttpUrl(raw: string, allowAssets = false): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
   if (allowAssets && trimmed.startsWith('/src/assets/')) {
@@ -132,17 +113,17 @@ function sanitizeHttpUrl(raw: string, allowAssets = false): string {
   }
 }
 
-function sanitizeDocId(rawId: string, fallbackIndex: number): string {
-  const cleaned = rawId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 120);
-  return cleaned || `proj-${Date.now()}-${fallbackIndex}`;
-}
-
 export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
   let baseConfig = { ...DEFAULT_PORTFOLIO_CONFIG };
   const settingsPath = 'portfolio/main';
 
-  try {
-    const snap = await getDoc(doc(db, 'portfolio', 'main'));
+  const [settingsResult, projectsResult] = await Promise.allSettled([
+    getDoc(doc(db, 'portfolio', 'main')),
+    getDocs(query(collection(db, 'projects'), where('visible', '==', true), limit(100))),
+  ]);
+
+  if (settingsResult.status === 'fulfilled') {
+    const snap = settingsResult.value;
     if (snap.exists()) {
       const data = snap.data();
       baseConfig = {
@@ -184,15 +165,12 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
             : baseConfig.whatsappCtaLabel,
       };
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, settingsPath);
+  } else {
+    handleFirestoreError(settingsResult.reason, OperationType.GET, settingsPath);
   }
 
-  const projectsPath = 'projects';
-  try {
-    const q = query(collection(db, projectsPath), where('visible', '==', true), limit(100));
-    const snap = await getDocs(q);
-    const projects: ProjectItem[] = snap.docs
+  if (projectsResult.status === 'fulfilled') {
+    const projects: ProjectItem[] = projectsResult.value.docs
       .map((d) => {
         const data = d.data();
         return {
@@ -217,152 +195,7 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
       ...baseConfig,
       projects,
     };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, projectsPath);
   }
+
+  handleFirestoreError(projectsResult.reason, OperationType.LIST, 'projects');
 }
-
-export async function fetchAllProjectsForAdmin(): Promise<ProjectItem[]> {
-  const projectsPath = 'projects';
-  try {
-    const q = query(collection(db, projectsPath), limit(100));
-    const snap = await getDocs(q);
-    return snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          title: typeof data.title === 'string' ? data.title : 'Projeto',
-          url: typeof data.url === 'string' ? data.url : 'https://example.com',
-          side:
-            data.side === 'left' || data.side === 'right' || data.side === 'both'
-              ? data.side
-              : 'both',
-          category: typeof data.category === 'string' ? data.category : 'Web App',
-          description: typeof data.description === 'string' ? data.description : '',
-          thumbnailUrl: typeof data.thumbnailUrl === 'string' ? data.thumbnailUrl : '',
-          previewMode: data.previewMode === 'poster' ? 'poster' : 'live',
-          visible: typeof data.visible === 'boolean' ? data.visible : true,
-          order: typeof data.order === 'number' ? data.order : 1,
-        } as ProjectItem;
-      })
-      .sort((a, b) => a.order - b.order);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, projectsPath);
-  }
-}
-
-export async function savePortfolioToFirestore(
-  nextConfig: PortfolioConfig,
-  existingProjects: ProjectItem[]
-): Promise<PortfolioConfig> {
-  const digits = nextConfig.whatsappNumber.replace(/\D/g, '').slice(0, 15);
-  const validDigits = digits.length >= 8 ? digits : DEFAULT_PORTFOLIO_CONFIG.whatsappNumber;
-
-  const settingsPayload = {
-    brandName: (nextConfig.brandName.trim() || 'Vitrine Studio').slice(0, 50),
-    topKicker: nextConfig.topKicker.trim().slice(0, 60),
-    topTitle: (nextConfig.topTitle.trim() || 'Meus Projetos').slice(0, 120),
-    topDescription: nextConfig.topDescription.trim().slice(0, 600),
-    videoUrl: sanitizeHttpUrl(nextConfig.videoUrl, false),
-    videoPoster:
-      sanitizeHttpUrl(nextConfig.videoPoster, true) || DEFAULT_PORTFOLIO_CONFIG.videoPoster,
-    videoTitle: nextConfig.videoTitle.trim().slice(0, 120),
-    mirrorVideoOnSides: Boolean(nextConfig.mirrorVideoOnSides),
-    bottomTitle: nextConfig.bottomTitle.trim().slice(0, 120),
-    bottomDescription: nextConfig.bottomDescription.trim().slice(0, 1000),
-    whatsappNumber: validDigits,
-    whatsappDisplay: (nextConfig.whatsappDisplay.trim() || '(96) 98115-3517').slice(0, 32),
-    whatsappMessage: nextConfig.whatsappMessage.trim().slice(0, 300),
-    whatsappCtaLabel: (nextConfig.whatsappCtaLabel.trim() || 'Falar no WhatsApp').slice(0, 40),
-    updatedAt: serverTimestamp(),
-  };
-
-  try {
-    await setDoc(doc(db, 'portfolio', 'main'), settingsPayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'portfolio/main');
-  }
-
-  try {
-    const existingSnap = await getDocs(query(collection(db, 'projects'), limit(100)));
-    const existingMeta = new Map<string, Timestamp>();
-    existingSnap.docs.forEach((d) => {
-      const cAt = d.data().createdAt as Timestamp | undefined;
-      if (cAt) existingMeta.set(d.id, cAt);
-    });
-
-    const batch = writeBatch(db);
-    const normalizedProjects: ProjectItem[] = nextConfig.projects.slice(0, 100).map((item, idx) => {
-      const id = sanitizeDocId(item.id, idx);
-      const url = sanitizeHttpUrl(item.url, false) || 'https://example.com';
-      const thumbnailUrl = sanitizeHttpUrl(item.thumbnailUrl, true);
-      return {
-        id,
-        title: (item.title.trim() || `Projeto ${idx + 1}`).slice(0, 80),
-        url,
-        side: item.side === 'left' || item.side === 'right' || item.side === 'both' ? item.side : 'both',
-        category: item.category.trim().slice(0, 40),
-        description: item.description.trim().slice(0, 260),
-        thumbnailUrl,
-        previewMode: item.previewMode === 'poster' ? 'poster' : 'live',
-        visible: Boolean(item.visible),
-        order: Number.isFinite(item.order) ? Math.max(0, Math.min(10000, item.order)) : idx + 1,
-      };
-    });
-
-    const nextIds = new Set(normalizedProjects.map((p) => p.id));
-
-    for (const prev of existingProjects) {
-      if (!nextIds.has(prev.id)) {
-        batch.delete(doc(db, 'projects', prev.id));
-      }
-    }
-    for (const existingId of existingMeta.keys()) {
-      if (!nextIds.has(existingId)) {
-        batch.delete(doc(db, 'projects', existingId));
-      }
-    }
-
-    for (const proj of normalizedProjects) {
-      const ref = doc(db, 'projects', proj.id);
-      const prevCreated = existingMeta.get(proj.id);
-      batch.set(ref, {
-        title: proj.title,
-        url: proj.url,
-        side: proj.side,
-        category: proj.category,
-        description: proj.description,
-        thumbnailUrl: proj.thumbnailUrl,
-        previewMode: proj.previewMode,
-        visible: proj.visible,
-        order: proj.order,
-        createdAt: prevCreated || serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
-
-    return {
-      ...nextConfig,
-      brandName: settingsPayload.brandName,
-      topKicker: settingsPayload.topKicker,
-      topTitle: settingsPayload.topTitle,
-      topDescription: settingsPayload.topDescription,
-      videoUrl: settingsPayload.videoUrl,
-      videoPoster: settingsPayload.videoPoster,
-      videoTitle: settingsPayload.videoTitle,
-      mirrorVideoOnSides: settingsPayload.mirrorVideoOnSides,
-      bottomTitle: settingsPayload.bottomTitle,
-      bottomDescription: settingsPayload.bottomDescription,
-      whatsappNumber: settingsPayload.whatsappNumber,
-      whatsappDisplay: settingsPayload.whatsappDisplay,
-      whatsappMessage: settingsPayload.whatsappMessage,
-      whatsappCtaLabel: settingsPayload.whatsappCtaLabel,
-      projects: normalizedProjects,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'projects');
-  }
-  }

@@ -34,33 +34,36 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+
+    if (!compact || typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        setIsNearViewport(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '120px' }
+    );
+    io.observe(el);
+
+    return () => {
+      io.disconnect();
+    };
+  }, [compact]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || viewMode !== 'live' || !isNearViewport) return;
     const update = () => {
       setContainerWidth(el.clientWidth || 280);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
-
-    if (!compact || typeof IntersectionObserver === 'undefined') {
-      setIsNearViewport(true);
-      return () => observer.disconnect();
-    }
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setIsNearViewport(true);
-        }
-      },
-      { rootMargin: '250px' }
-    );
-    io.observe(el);
-
-    return () => {
-      observer.disconnect();
-      io.disconnect();
-    };
-  }, [compact]);
+    return () => observer.disconnect();
+  }, [viewMode, isNearViewport]);
 
   const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
   const displayHost = getDisplayHost(safeUrl);
@@ -227,6 +230,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               <img
                 src={project.thumbnailUrl}
                 alt={`Prévia do projeto ${project.title}`}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"

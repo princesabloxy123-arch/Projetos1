@@ -1,36 +1,64 @@
 import { Lock, MessageCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { AdminModal, type AdminTab } from './components/AdminModal';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
-import { ProjectLightboxModal } from './components/ProjectLightboxModal';
-import { fetchPublicPortfolio } from './firebase';
+import { DEFAULT_PORTFOLIO_CONFIG } from './defaults';
 import type { PortfolioConfig, ProjectItem } from './types';
 import { buildWhatsappHref } from './utils/video';
 
+const AdminModal = lazy(() =>
+  import('./components/AdminModal').then((m) => ({ default: m.AdminModal }))
+);
+
+const ProjectLightboxModal = lazy(() =>
+  import('./components/ProjectLightboxModal').then((m) => ({
+    default: m.ProjectLightboxModal,
+  }))
+);
+
+const CACHE_KEY = 'vitrine_public_portfolio_v1';
+
+function readCachedConfig(): PortfolioConfig {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as PortfolioConfig;
+      if (parsed && typeof parsed === 'object' && Array.isArray(parsed.projects)) {
+        return { ...DEFAULT_PORTFOLIO_CONFIG, ...parsed };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_PORTFOLIO_CONFIG;
+}
+
+function writeCachedConfig(nextConfig: PortfolioConfig): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(nextConfig));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function App() {
-  const [config, setConfig] = useState<PortfolioConfig | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
+  const [config, setConfig] = useState<PortfolioConfig>(() => readCachedConfig());
   const [expandedProject, setExpandedProject] = useState<ProjectItem | null>(null);
-
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('projects');
 
   useEffect(() => {
     let active = true;
-    fetchPublicPortfolio()
+    import('./firebase')
+      .then(({ fetchPublicPortfolio }) => fetchPublicPortfolio())
       .then((data) => {
         if (active) {
           setConfig(data);
-          setLoading(false);
+          writeCachedConfig(data);
         }
       })
       .catch(() => {
-        if (active) {
-          setError('Não foi possível carregar os projetos no momento.');
-          setLoading(false);
-        }
+        // Keep cached/default content visible if network fails
       });
     return () => {
       active = false;
@@ -41,29 +69,6 @@ export default function App() {
     setAdminTab(tab);
     setAdminOpen(true);
   };
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#09090B] text-zinc-400">
-        <p className="text-sm font-medium">Carregando...</p>
-      </div>
-    );
-  }
-
-  if (error || !config) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#09090B] px-6 text-center">
-        <p className="text-sm font-medium text-rose-400">{error || 'Erro ao carregar.'}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950"
-        >
-          Tentar novamente
-        </button>
-      </div>
-    );
-  }
 
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
@@ -102,18 +107,29 @@ export default function App() {
         </div>
       </footer>
 
-      <ProjectLightboxModal
-        project={expandedProject}
-        onClose={() => setExpandedProject(null)}
-      />
+      {expandedProject && (
+        <Suspense fallback={null}>
+          <ProjectLightboxModal
+            project={expandedProject}
+            onClose={() => setExpandedProject(null)}
+          />
+        </Suspense>
+      )}
 
-      <AdminModal
-        isOpen={adminOpen}
-        initialTab={adminTab}
-        config={config}
-        onConfigSaved={(nextConfig) => setConfig(nextConfig)}
-        onClose={() => setAdminOpen(false)}
-      />
+      {adminOpen && (
+        <Suspense fallback={null}>
+          <AdminModal
+            isOpen={adminOpen}
+            initialTab={adminTab}
+            config={config}
+            onConfigSaved={(nextConfig) => {
+              setConfig(nextConfig);
+              writeCachedConfig(nextConfig);
+            }}
+            onClose={() => setAdminOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
