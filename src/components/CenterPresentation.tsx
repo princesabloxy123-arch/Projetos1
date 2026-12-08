@@ -43,7 +43,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     return visibleProjects;
   }, [visibleProjects]);
 
-  const durationSeconds = Math.max(10, marqueeItems.length * 3.5);
+  const durationSeconds = Math.max(45, marqueeItems.length * 14);
 
   const handleCopyNumber = async () => {
     try {
