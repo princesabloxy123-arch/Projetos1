@@ -19,6 +19,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   );
   const [deviceFrame, setDeviceFrame] = useState<'desktop' | 'mobile'>('desktop');
   const [imgFailed, setImgFailed] = useState(false);
+  const [isNearViewport, setIsNearViewport] = useState(!compact);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(280);
 
@@ -39,8 +40,27 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+
+    if (!compact || typeof IntersectionObserver === 'undefined') {
+      setIsNearViewport(true);
+      return () => observer.disconnect();
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+        }
+      },
+      { rootMargin: '250px' }
+    );
+    io.observe(el);
+
+    return () => {
+      observer.disconnect();
+      io.disconnect();
+    };
+  }, [compact]);
 
   const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
   const displayHost = getDisplayHost(safeUrl);
@@ -166,14 +186,20 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               }}
               className="pointer-events-none shrink-0 bg-white"
             >
-              <iframe
-                src={safeUrl}
-                title={project.title}
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                className="h-full w-full border-0"
-              />
+              {isNearViewport ? (
+                <iframe
+                  src={safeUrl}
+                  title={project.title}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  className="h-full w-full border-0"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-xs text-zinc-500">
+                  {displayHost}
+                </div>
+              )}
             </div>
 
             {/* Full-card clickable overlay so tapping/clicking anywhere opens the project */}

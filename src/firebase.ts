@@ -190,7 +190,7 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
 
   const projectsPath = 'projects';
   try {
-    const q = query(collection(db, projectsPath), where('visible', '==', true), limit(40));
+    const q = query(collection(db, projectsPath), where('visible', '==', true), limit(100));
     const snap = await getDocs(q);
     const projects: ProjectItem[] = snap.docs
       .map((d) => {
@@ -225,7 +225,7 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
 export async function fetchAllProjectsForAdmin(): Promise<ProjectItem[]> {
   const projectsPath = 'projects';
   try {
-    const q = query(collection(db, projectsPath), limit(40));
+    const q = query(collection(db, projectsPath), limit(100));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => {
@@ -285,7 +285,7 @@ export async function savePortfolioToFirestore(
   }
 
   try {
-    const existingSnap = await getDocs(query(collection(db, 'projects'), limit(40)));
+    const existingSnap = await getDocs(query(collection(db, 'projects'), limit(100)));
     const existingMeta = new Map<string, Timestamp>();
     existingSnap.docs.forEach((d) => {
       const cAt = d.data().createdAt as Timestamp | undefined;
@@ -293,7 +293,7 @@ export async function savePortfolioToFirestore(
     });
 
     const batch = writeBatch(db);
-    const normalizedProjects: ProjectItem[] = nextConfig.projects.slice(0, 40).map((item, idx) => {
+    const normalizedProjects: ProjectItem[] = nextConfig.projects.slice(0, 100).map((item, idx) => {
       const id = sanitizeDocId(item.id, idx);
       const url = sanitizeHttpUrl(item.url, false) || 'https://example.com';
       const thumbnailUrl = sanitizeHttpUrl(item.thumbnailUrl, true);

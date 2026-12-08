@@ -1,20 +1,49 @@
 import { Check, Copy, MessageCircle, Plus } from 'lucide-react';
-import React, { useState } from 'react';
-import type { PortfolioConfig } from '../types';
+import React, { useMemo, useState } from 'react';
+import type { PortfolioConfig, ProjectItem } from '../types';
 import { buildWhatsappHref, parseVideoSource } from '../utils/video';
+import { SideMiniCard } from './ProjectColumn';
 
 interface CenterPresentationProps {
   config: PortfolioConfig;
   onOpenAdminVideo: () => void;
+  onOpenAdminProjects: () => void;
+  onExpandProject: (project: ProjectItem) => void;
 }
 
 export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
   onOpenAdminVideo,
+  onOpenAdminProjects,
+  onExpandProject,
 }) => {
   const [copied, setCopied] = useState(false);
   const parsedVideo = parseVideoSource(config.videoUrl);
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
+
+  const visibleProjects = useMemo(
+    () =>
+      config.projects
+        .filter((p) => p.visible)
+        .sort((a, b) => a.order - b.order),
+    [config.projects]
+  );
+
+  const marqueeItems = useMemo(() => {
+    if (visibleProjects.length === 0) return [];
+    if (visibleProjects.length === 1) {
+      return [...visibleProjects, ...visibleProjects, ...visibleProjects, ...visibleProjects];
+    }
+    if (visibleProjects.length === 2) {
+      return [...visibleProjects, ...visibleProjects, ...visibleProjects];
+    }
+    if (visibleProjects.length === 3) {
+      return [...visibleProjects, ...visibleProjects];
+    }
+    return visibleProjects;
+  }, [visibleProjects]);
+
+  const durationSeconds = Math.max(10, marqueeItems.length * 3.5);
 
   const handleCopyNumber = async () => {
     try {
@@ -111,6 +140,62 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Single Moving Projects Rail in the Center */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <span className="text-xs font-medium text-zinc-400">
+            Projetos em destaque
+          </span>
+          <button
+            type="button"
+            onClick={onOpenAdminProjects}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white"
+            title="Adicionar projeto ou link"
+            aria-label="Adicionar projeto ou link"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+
+        {marqueeItems.length > 0 ? (
+          <div className="marquee-container relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/70 py-2.5">
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-[#09090B] to-transparent" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-[#09090B] to-transparent" />
+
+            <div
+              className="animate-horizontal-marquee flex w-max"
+              style={{ ['--marquee-duration' as string]: `${durationSeconds}s` }}
+            >
+              <div className="flex gap-3 pr-3">
+                {marqueeItems.map((item, idx) => (
+                  <div key={`center-a-${item.id}-${idx}`} className="w-[210px] sm:w-[240px] shrink-0">
+                    <SideMiniCard item={item} onExpand={onExpandProject} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-3 pr-3" aria-hidden="true">
+                {marqueeItems.map((item, idx) => (
+                  <div key={`center-b-${item.id}-${idx}`} className="w-[210px] sm:w-[240px] shrink-0">
+                    <SideMiniCard item={item} onExpand={onExpandProject} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-5 text-center">
+            <p className="text-xs text-zinc-400">Nenhum link postado ainda</p>
+            <button
+              type="button"
+              onClick={onOpenAdminProjects}
+              className="mt-2.5 inline-flex items-center gap-1 rounded-md bg-zinc-100 px-3 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-white"
+            >
+              Postar link
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Bottom Description (Descrição em Baixo) */}

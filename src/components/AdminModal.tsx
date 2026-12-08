@@ -238,6 +238,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const handleAddProject = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newUrl.trim()) return;
+    if (draft.projects.length >= 100) {
+      setSaveError('Limite máximo de 100 projetos atingido.');
+      return;
+    }
     const sideItems = draft.projects.filter((p) => p.side === newSide);
     const nextOrder = sideItems.length > 0 ? Math.max(...sideItems.map((p) => p.order)) + 1 : 1;
 
@@ -753,7 +757,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {/* Posted Projects List */}
                   <div className="space-y-3">
                     <h4 className="font-display text-sm font-semibold text-zinc-200">
-                      Projetos e Links Postados ({sortedProjects.length})
+                      Projetos e Links Postados ({sortedProjects.length} / 100)
                     </h4>
 
                     {sortedProjects.length === 0 ? (

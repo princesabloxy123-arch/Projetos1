@@ -1,9 +1,7 @@
 import { Lock, MessageCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AdminModal, type AdminTab } from './components/AdminModal';
-import { BottomShowcaseRail } from './components/BottomShowcaseRail';
 import { CenterPresentation } from './components/CenterPresentation';
-import { ProjectColumn } from './components/ProjectColumn';
 import { ProjectLightboxModal } from './components/ProjectLightboxModal';
 import { fetchPublicPortfolio } from './firebase';
 import type { PortfolioConfig, ProjectItem } from './types';
@@ -71,44 +69,17 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 sm:px-5 pt-3 sm:pt-4 pb-6">
-        <div className="grid grid-cols-2 sm:grid-cols-[155px_1fr_155px] md:grid-cols-[195px_1fr_195px] lg:grid-cols-[230px_1fr_230px] xl:grid-cols-[250px_1fr_250px] gap-3 sm:gap-4 lg:gap-6 items-start">
-          <div className="order-1">
-            <ProjectColumn
-              id="projetos-esquerda"
-              side="left"
-              config={config}
-              onExpandProject={setExpandedProject}
-              onOpenAdminProjects={() => openAdmin('projects')}
-            />
-          </div>
-
-          <div className="order-2 sm:order-3">
-            <ProjectColumn
-              id="projetos-direita"
-              side="right"
-              config={config}
-              onExpandProject={setExpandedProject}
-              onOpenAdminProjects={() => openAdmin('projects')}
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 order-3 sm:order-2">
-            <CenterPresentation
-              config={config}
-              onOpenAdminVideo={() => openAdmin('video')}
-            />
-          </div>
-        </div>
-
-        <BottomShowcaseRail
+      <main className="mx-auto w-full max-w-4xl flex-1 px-3 sm:px-5 pt-4 sm:pt-6 pb-6">
+        <CenterPresentation
           config={config}
+          onOpenAdminVideo={() => openAdmin('video')}
+          onOpenAdminProjects={() => openAdmin('projects')}
           onExpandProject={setExpandedProject}
         />
       </main>
 
       <footer className="border-t border-zinc-800/80 bg-zinc-950/70">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-end gap-3 px-4 sm:px-6 py-3.5 text-xs text-zinc-500">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-end gap-3 px-4 sm:px-6 py-3.5 text-xs text-zinc-500">
           <div className="flex items-center gap-3">
             <a
               href={whatsappHref}
@@ -145,4 +116,4 @@ export default function App() {
       />
     </div>
   );
-            }
+}
