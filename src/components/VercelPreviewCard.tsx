@@ -73,7 +73,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
 
   const [manualLive, setManualLive] = useState(false);
   const isActiveInViewer = isInViewer && !viewerPaused;
-  const allowFrontFrame = canAutoLoad || manualLive;
+  const allowFrontFrame = canAutoLoad || manualLive || isInViewer;
   const shouldShowFrontFrame =
     allowFrontFrame && (keepAlive ? hasEnteredViewer : isActiveInViewer);
   const isAudioOn = isActiveInViewer && isPlayingMedia && !manualMuted;
@@ -458,6 +458,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
+              draggable={false}
               aria-label={`Abrir projeto ${project.title}`}
               className="absolute inset-0 z-20"
             />
@@ -477,6 +478,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
+            draggable={false}
             aria-label={`Abrir projeto ${project.title}`}
             className="relative block h-full w-full"
           >
@@ -508,6 +510,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         href={safeUrl}
         target="_blank"
         rel="noopener noreferrer"
+        draggable={false}
         className={`block border-t border-zinc-800/70 transition-colors hover:bg-zinc-800/40 ${
           compact ? 'px-3 py-2' : 'px-4 py-3'
         }`}

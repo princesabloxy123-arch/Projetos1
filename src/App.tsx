@@ -47,9 +47,6 @@ export default function App() {
   const [expandedProject, setExpandedProject] = useState<ProjectItem | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('projects');
-  const [motionPaused, setMotionPaused] = useState(false);
-  const [stripHovered, setStripHovered] = useState(false);
-  const allMotionPaused = motionPaused || stripHovered;
 
   useEffect(() => {
     const seen = new Set<string>();
@@ -113,27 +110,23 @@ export default function App() {
       <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 px-3 sm:px-6 pt-4 pb-6">
         <MiniProjectMarquee
           projects={config.projects}
+          position="top"
+          viewerPaused={Boolean(expandedProject)}
           onExpandProject={setExpandedProject}
-          paused={allMotionPaused}
-          onHoverChange={setStripHovered}
         />
 
         <CenterPresentation
           config={config}
           viewerPaused={Boolean(expandedProject)}
-          motionPaused={allMotionPaused}
-          manualPaused={motionPaused}
-          onHoverChange={setStripHovered}
-          onToggleMotionPause={() => setMotionPaused((prev) => !prev)}
           onOpenAdminProjects={() => openAdmin('projects')}
           onExpandProject={setExpandedProject}
         />
 
         <MiniProjectMarquee
           projects={config.projects}
+          position="bottom"
+          viewerPaused={Boolean(expandedProject)}
           onExpandProject={setExpandedProject}
-          paused={allMotionPaused}
-          onHoverChange={setStripHovered}
         />
       </main>
 

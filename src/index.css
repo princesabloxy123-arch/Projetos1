@@ -21,33 +21,14 @@
   }
 }
 
-@keyframes horizontal-marquee-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.marquee-container {
+.showcase-scroll {
   overflow-anchor: none;
-  touch-action: pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.animate-horizontal-marquee {
-  animation: horizontal-marquee-left var(--marquee-duration, 180s) linear infinite;
-  will-change: transform;
-}
-
-.marquee-container.is-paused .animate-horizontal-marquee {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-horizontal-marquee {
-    animation: none;
-  }
+.showcase-scroll::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom sleek dark scrollbar */

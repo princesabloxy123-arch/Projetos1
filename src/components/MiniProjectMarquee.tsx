@@ -1,113 +1,34 @@
-import { ExternalLink, Globe, Play } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectItem } from '../types';
-import {
-  getDisplayHost,
-  getYoutubeVideoId,
-  isSafeHttpOrRelativeUrl,
-  parseVideoSource,
-} from '../utils/video';
+import { VercelPreviewCard } from './VercelPreviewCard';
 
 interface MiniProjectMarqueeProps {
   projects: ProjectItem[];
+  position: 'top' | 'bottom';
+  viewerPaused?: boolean;
   onExpandProject: (project: ProjectItem) => void;
-  reverse?: boolean;
-  paused?: boolean;
-  onHoverChange?: (hovered: boolean) => void;
 }
-
-const MiniCard: React.FC<{
-  project: ProjectItem;
-  onExpand: (project: ProjectItem) => void;
-}> = ({ project, onExpand }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  const safeUrl = isSafeHttpOrRelativeUrl(project.url) ? project.url : 'https://example.com';
-  const displayHost = getDisplayHost(safeUrl);
-  const parsedVideo = parseVideoSource(safeUrl);
-  const youtubeId = getYoutubeVideoId(safeUrl);
-  const coverImage =
-    project.thumbnailUrl ||
-    (youtubeId ? `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg` : '');
-  const isVideo =
-    parsedVideo.kind === 'youtube' ||
-    parsedVideo.kind === 'vimeo' ||
-    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeUrl);
-
-  return (
-    <div className="group flex w-[185px] sm:w-[210px] shrink-0 flex-col overflow-hidden rounded-lg border border-zinc-800/90 bg-zinc-900/80 transition-colors hover:border-zinc-600">
-      <button
-        type="button"
-        onClick={() => onExpand(project)}
-        className="relative h-[86px] w-full overflow-hidden bg-zinc-950 text-left"
-        title={`Visualizar ${project.title}`}
-      >
-        {coverImage && !imgFailed ? (
-          <>
-            <img
-              src={coverImage}
-              alt={project.title}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
-              className="h-full w-full object-cover"
-            />
-            {isVideo && (
-              <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-zinc-950/75 text-white">
-                  <Play className="ml-0.5 h-3 w-3 fill-current" />
-                </span>
-              </span>
-            )}
-          </>
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center bg-zinc-950 px-2.5 text-center">
-            {isVideo ? (
-              <Play className="mb-1 h-4 w-4 text-emerald-400" />
-            ) : (
-              <Globe className="mb-1 h-4 w-4 text-emerald-400/80" />
-            )}
-            <span className="w-full truncate font-mono text-[10px] text-zinc-400">
-              {displayHost}
-            </span>
-          </div>
-        )}
-      </button>
-
-      <div className="flex items-center justify-between gap-1.5 border-t border-zinc-800/80 px-2.5 py-1.5">
-        <button
-          type="button"
-          onClick={() => onExpand(project)}
-          className="min-w-0 flex-1 text-left"
-        >
-          <p className="truncate font-display text-[11px] font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors">
-            {project.title}
-          </p>
-        </button>
-
-        <a
-          href={safeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={`Abrir ${project.title}`}
-          aria-label={`Abrir ${project.title} em nova aba`}
-          className="shrink-0 text-zinc-500 transition-colors hover:text-emerald-400"
-        >
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      </div>
-    </div>
-  );
-};
 
 export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
   projects,
+  position,
+  viewerPaused = false,
   onExpandProject,
-  reverse = false,
-  paused = false,
-  onHoverChange,
 }) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [loadSlot, setLoadSlot] = useState(0);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+
   const visibleProjects = useMemo(
     () =>
       projects
@@ -116,55 +37,176 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
     [projects]
   );
 
-  const trackItems = useMemo(() => {
-    if (visibleProjects.length === 0) return [];
-    const minItems = 6;
-    const repeated: ProjectItem[] = [];
-    while (repeated.length < minItems) {
-      repeated.push(...visibleProjects);
+  const keepAlive = visibleProjects.length <= 12;
+
+  const updateScrollArrows = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
     }
-    return repeated;
-  }, [visibleProjects]);
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(maxScroll - el.scrollLeft > 8);
+  }, []);
 
-  if (trackItems.length === 0) return null;
+  useEffect(() => {
+    setLoadSlot(0);
+  }, [visibleProjects.length]);
 
-  const durationSeconds = Math.max(105, trackItems.length * 14);
+  useEffect(() => {
+    const maxSlots = visibleProjects.length - 1;
+    if (loadSlot >= maxSlots) return;
+    const timer = window.setTimeout(() => {
+      setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [loadSlot, visibleProjects.length]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollArrows();
+
+    const ro = new ResizeObserver(updateScrollArrows);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollArrows, visibleProjects.length]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const el = scrollRef.current;
+      if (!el || !dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 6) {
+        dragRef.current.moved = true;
+      }
+      el.scrollLeft = dragRef.current.startScrollLeft - dx;
+    };
+
+    const handleMouseUp = () => {
+      dragRef.current.active = false;
+      setIsDragging(false);
+      window.setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 60);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) return;
+
+    const el = scrollRef.current;
+    if (!el) return;
+
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+    setIsDragging(true);
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const scrollByDirection = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(240, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({
+      left: direction === 'right' ? step : -step,
+      behavior: 'smooth',
+    });
+  };
+
+  const advanceLoadSlot = useCallback(
+    (slotIdx: number) => {
+      const maxSlots = visibleProjects.length - 1;
+      setLoadSlot((prev) => (prev <= slotIdx ? Math.min(maxSlots, slotIdx + 1) : prev));
+    },
+    [visibleProjects.length]
+  );
+
+  if (visibleProjects.length === 0) {
+    return null;
+  }
 
   return (
-    <div
-      onMouseEnter={() => onHoverChange?.(true)}
-      onMouseLeave={() => onHoverChange?.(false)}
-      className={`marquee-container relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-900/40 py-2.5 ${
-        paused ? 'is-paused' : ''
-      }`}
+    <section
+      aria-label={position === 'top' ? 'Miniaturas no topo' : 'Miniaturas na base'}
+      className="relative rounded-xl border border-zinc-800/80 bg-zinc-900/40 py-2.5"
     >
+      {canScrollLeft && (
+        <button
+          type="button"
+          onClick={() => scrollByDirection('left')}
+          aria-label="Puxar miniaturas para a esquerda"
+          title="Puxar para a esquerda"
+          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+      )}
+
+      {canScrollRight && (
+        <button
+          type="button"
+          onClick={() => scrollByDirection('right')}
+          aria-label="Puxar miniaturas para a direita"
+          title="Puxar para a direita"
+          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      )}
+
       <div
-        className="animate-horizontal-marquee flex w-max"
-        style={{
-          ['--marquee-duration' as string]: `${durationSeconds}s`,
-          animationDuration: `${durationSeconds}s`,
-          animationDirection: reverse ? 'reverse' : 'normal',
-        }}
+        ref={scrollRef}
+        onScroll={updateScrollArrows}
+        onMouseDown={handleMouseDown}
+        onClickCapture={handleClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+        className={`showcase-scroll flex gap-3 overflow-x-auto px-3 select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
-        <div className="flex gap-3 pr-3">
-          {trackItems.map((item, idx) => (
-            <MiniCard
-              key={`mini-a-${item.id}-${idx}`}
+        {visibleProjects.map((item, idx) => (
+          <div
+            key={`mini-${position}-${item.id}`}
+            className="w-[210px] sm:w-[250px] shrink-0"
+          >
+            <VercelPreviewCard
               project={item}
               onExpand={onExpandProject}
+              compact
+              lazyMount
+              keepAlive={keepAlive}
+              canAutoLoad={idx <= loadSlot}
+              onLoadSettled={() => advanceLoadSlot(idx)}
+              viewerRootRef={scrollRef}
+              viewerPaused={viewerPaused}
             />
-          ))}
-        </div>
-        <div className="flex gap-3 pr-3" aria-hidden="true">
-          {trackItems.map((item, idx) => (
-            <MiniCard
-              key={`mini-b-${item.id}-${idx}`}
-              project={item}
-              onExpand={onExpandProject}
-            />
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
-    </div>
+    </section>
   );
 };

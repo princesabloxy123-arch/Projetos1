@@ -1,4 +1,13 @@
-import { Check, Copy, MessageCircle, Pause, Play, Plus } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  MessageCircle,
+  Plus,
+} from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
 import { buildWhatsappHref } from '../utils/video';
@@ -7,10 +16,6 @@ import { VercelPreviewCard } from './VercelPreviewCard';
 interface CenterPresentationProps {
   config: PortfolioConfig;
   viewerPaused?: boolean;
-  motionPaused?: boolean;
-  manualPaused?: boolean;
-  onHoverChange?: (hovered: boolean) => void;
-  onToggleMotionPause?: () => void;
   onOpenAdminProjects: () => void;
   onExpandProject: (project: ProjectItem) => void;
 }
@@ -18,17 +23,23 @@ interface CenterPresentationProps {
 export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
   viewerPaused = false,
-  motionPaused = false,
-  manualPaused,
-  onHoverChange,
-  onToggleMotionPause,
   onOpenAdminProjects,
   onExpandProject,
 }) => {
-  const isManuallyPaused = manualPaused ?? motionPaused;
   const [copied, setCopied] = useState(false);
   const [loadSlot, setLoadSlot] = useState(0);
-  const marqueeRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
+
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
   const visibleProjects = useMemo(
@@ -39,31 +50,112 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     [config.projects]
   );
 
-  const marqueeItems = visibleProjects;
+  const keepAlive = visibleProjects.length <= 12;
 
-  const durationSeconds = Math.max(48, marqueeItems.length * 24);
-  const keepAlive = marqueeItems.length <= 10;
+  const updateScrollArrows = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(maxScroll - el.scrollLeft > 8);
+  }, []);
 
   useEffect(() => {
     setLoadSlot(0);
-  }, [marqueeItems.length]);
+  }, [visibleProjects.length]);
 
   useEffect(() => {
-    if (motionPaused) return;
-    const maxSlots = marqueeItems.length * 2 - 1;
+    const maxSlots = visibleProjects.length - 1;
     if (loadSlot >= maxSlots) return;
     const timer = window.setTimeout(() => {
       setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
-    }, 250);
+    }, 150);
     return () => window.clearTimeout(timer);
-  }, [loadSlot, marqueeItems.length, motionPaused]);
+  }, [loadSlot, visibleProjects.length]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    updateScrollArrows();
+
+    const ro = new ResizeObserver(updateScrollArrows);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [updateScrollArrows, visibleProjects.length]);
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const el = scrollRef.current;
+      if (!el || !dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 6) {
+        dragRef.current.moved = true;
+      }
+      el.scrollLeft = dragRef.current.startScrollLeft - dx;
+    };
+
+    const handleMouseUp = () => {
+      dragRef.current.active = false;
+      setIsDragging(false);
+      window.setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 60);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) return;
+
+    const el = scrollRef.current;
+    if (!el) return;
+
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
+    };
+    setIsDragging(true);
+  };
+
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
+  const scrollByDirection = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const step = Math.max(320, Math.round(el.clientWidth * 0.78));
+    el.scrollBy({
+      left: direction === 'right' ? step : -step,
+      behavior: 'smooth',
+    });
+  };
 
   const advanceLoadSlot = useCallback(
     (slotIdx: number) => {
-      const maxSlots = marqueeItems.length * 2 - 1;
+      const maxSlots = visibleProjects.length - 1;
       setLoadSlot((prev) => (prev <= slotIdx ? Math.min(maxSlots, slotIdx + 1) : prev));
     },
-    [marqueeItems.length]
+    [visibleProjects.length]
   );
 
   const handleCopyNumber = async () => {
@@ -98,104 +190,127 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         )}
       </div>
 
-      {/* Moving Projects Showcase in the Center */}
+      {/* Manual Pull Showcase in the Center */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-end gap-2 px-0.5">
-          {onToggleMotionPause && marqueeItems.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+            {canScrollLeft && canScrollRight ? (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Puxe para os lados para ver mais projetos</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            ) : canScrollRight ? (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <span>Puxe para este lado para ver os próximos projetos</span>
+                <ArrowRight className="h-4 w-4 animate-pulse" />
+              </span>
+            ) : canScrollLeft ? (
+              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                <ArrowLeft className="h-4 w-4 animate-pulse" />
+                <span>Puxe para este lado para voltar aos projetos</span>
+              </span>
+            ) : (
+              <span className="text-zinc-500">
+                {visibleProjects.length}{' '}
+                {visibleProjects.length === 1 ? 'projeto' : 'projetos'}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {visibleProjects.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => scrollByDirection('left')}
+                  disabled={!canScrollLeft}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                  title="Ver projetos à esquerda"
+                  aria-label="Ver projetos à esquerda"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollByDirection('right')}
+                  disabled={!canScrollRight}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                  title="Ver projetos à direita"
+                  aria-label="Ver projetos à direita"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </>
+            )}
+
             <button
               type="button"
-              onClick={onToggleMotionPause}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors ${
-                isManuallyPaused
-                  ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:text-emerald-200'
-                  : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700 hover:text-white'
-              }`}
-              title={
-                isManuallyPaused ? 'Retomar movimento da vitrine' : 'Pausar movimento para visualizar'
-              }
+              onClick={onOpenAdminProjects}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white"
+              title="Entrar com senha para postar ou editar projetos"
+              aria-label="Entrar com senha para postar ou editar projetos"
             >
-              {isManuallyPaused ? (
-                <>
-                  <Play className="h-3.5 w-3.5" />
-                  <span>Retomar</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="h-3.5 w-3.5" />
-                  <span>Pausar</span>
-                </>
-              )}
+              <Plus className="h-4 w-4" />
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onOpenAdminProjects}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white"
-            title="Entrar com senha para postar ou editar projetos"
-            aria-label="Entrar com senha para postar ou editar projetos"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+          </div>
         </div>
 
-        {marqueeItems.length > 0 ? (
-          <div
-            ref={marqueeRef}
-            onMouseEnter={() => onHoverChange?.(true)}
-            onMouseLeave={() => onHoverChange?.(false)}
-            className={`marquee-container relative overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/40 py-4 ${
-              motionPaused ? 'is-paused' : ''
-            }`}
-          >
+        {visibleProjects.length > 0 ? (
+          <div className="relative rounded-xl border border-zinc-800/80 bg-zinc-950/40 py-4">
+            {/* Floating Left Directional Arrow */}
+            {canScrollLeft && (
+              <button
+                type="button"
+                onClick={() => scrollByDirection('left')}
+                aria-label="Puxar projetos para a esquerda"
+                title="Puxar projetos para a esquerda"
+                className="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-xl backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+            )}
+
+            {/* Floating Right Directional Arrow */}
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={() => scrollByDirection('right')}
+                aria-label="Puxar projetos para a direita"
+                title="Puxar projetos para a direita"
+                className="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-xl backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            )}
+
             <div
-              className="animate-horizontal-marquee flex w-max"
-              style={{
-                ['--marquee-duration' as string]: `${durationSeconds}s`,
-                animationDuration: `${durationSeconds}s`,
-              }}
+              ref={scrollRef}
+              onScroll={updateScrollArrows}
+              onMouseDown={handleMouseDown}
+              onClickCapture={handleClickCapture}
+              onDragStart={(e) => e.preventDefault()}
+              className={`showcase-scroll flex gap-6 overflow-x-auto px-4 sm:px-6 select-none ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
             >
-              <div className="flex gap-6 pr-6">
-                {marqueeItems.map((item, idx) => (
-                  <div
-                    key={`center-a-${item.id}-${idx}`}
-                    className="w-[360px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
-                  >
-                    <VercelPreviewCard
-                      project={item}
-                      onExpand={onExpandProject}
-                      lazyMount
-                      keepAlive={keepAlive}
-                      canAutoLoad={idx <= loadSlot}
-                      onLoadSettled={() => advanceLoadSlot(idx)}
-                      viewerRootRef={marqueeRef}
-                      viewerPaused={viewerPaused}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-6 pr-6" aria-hidden="true">
-                {marqueeItems.map((item, idx) => {
-                  const slotIdx = idx + marqueeItems.length;
-                  return (
-                    <div
-                      key={`center-b-${item.id}-${idx}`}
-                      className="w-[360px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
-                    >
-                      <VercelPreviewCard
-                        project={item}
-                        onExpand={onExpandProject}
-                        lazyMount
-                        keepAlive={keepAlive}
-                        canAutoLoad={slotIdx <= loadSlot}
-                        onLoadSettled={() => advanceLoadSlot(slotIdx)}
-                        viewerRootRef={marqueeRef}
-                        viewerPaused={viewerPaused}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
+              {visibleProjects.map((item, idx) => (
+                <div
+                  key={`center-${item.id}`}
+                  className="w-[340px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
+                >
+                  <VercelPreviewCard
+                    project={item}
+                    onExpand={onExpandProject}
+                    lazyMount
+                    keepAlive={keepAlive}
+                    canAutoLoad={idx <= loadSlot}
+                    onLoadSettled={() => advanceLoadSlot(idx)}
+                    viewerRootRef={scrollRef}
+                    viewerPaused={viewerPaused}
+                  />
+                </div>
+              ))}
             </div>
           </div>
         ) : (
