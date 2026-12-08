@@ -1,4 +1,10 @@
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   ArrowDown,
   ArrowUp,
@@ -8,7 +14,6 @@ import {
   Film,
   LayoutGrid,
   Lock,
-  LogIn,
   LogOut,
   MessageCircle,
   Plus,
@@ -21,7 +26,6 @@ import {
   ADMIN_EMAIL,
   auth,
   fetchAllProjectsForAdmin,
-  googleProvider,
   savePortfolioToFirestore,
 } from '../firebase';
 import type { PortfolioConfig, ProjectItem, ProjectSide } from '../types';
@@ -45,8 +49,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authReady, setAuthReady] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
+  const [authInfoMessage, setAuthInfoMessage] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [emailVerifiedFlag, setEmailVerifiedFlag] = useState(Boolean(auth.currentUser?.emailVerified));
 
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [draft, setDraft] = useState<PortfolioConfig>(config);
@@ -73,15 +80,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setEmailVerifiedFlag(Boolean(currentUser?.emailVerified));
       setAuthReady(true);
     });
     return () => unsubscribe();
   }, []);
 
-  const isAdminUser =
-    Boolean(user) &&
-    Boolean(user?.emailVerified) &&
-    user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  const isMatchingAdminEmail =
+    Boolean(user) && user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  const isAdminUser = isMatchingAdminEmail && emailVerifiedFlag;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -125,23 +133,71 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleGoogleSignIn = async () => {
+  const handlePasswordSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordInput) return;
     setAuthError('');
+    setAuthInfoMessage('');
     setAuthLoading(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, passwordInput);
+      setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+      setPasswordInput('');
     } catch (error) {
       const code =
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code?: unknown }).code)
           : '';
-      if (code === 'auth/popup-closed-by-user') {
-        setAuthError('Login cancelado. Clique novamente para entrar com sua conta Google.');
-      } else if (code === 'auth/popup-blocked') {
-        setAuthError('O navegador bloqueou a janela de login. Permita pop-ups para este site.');
+      if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'Ative o login por E-mail/senha no Console do Firebase (Authentication > Sign-in method).'
+        );
+      } else if (
+        code === 'auth/invalid-credential' ||
+        code === 'auth/wrong-password' ||
+        code === 'auth/user-not-found'
+      ) {
+        setAuthError('Senha incorreta.');
+      } else if (code === 'auth/too-many-requests') {
+        setAuthError('Muitas tentativas seguidas. Aguarde um instante e tente novamente.');
       } else {
-        setAuthError('Não foi possível entrar com o Google. Verifique se o provedor Google está ativo no Firebase Authentication.');
+        setAuthError('Não foi possível validar a senha no momento.');
       }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleSendVerification = async () => {
+    if (!user) return;
+    setAuthError('');
+    setAuthInfoMessage('');
+    setAuthLoading(true);
+    try {
+      await sendEmailVerification(user);
+      setAuthInfoMessage('Link de confirmação enviado! Confirme no seu e-mail e clique em "Já confirmei".');
+    } catch {
+      setAuthError('Erro ao enviar confirmação. Tente novamente em instantes.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleRefreshVerification = async () => {
+    if (!user) return;
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      await user.reload();
+      await user.getIdToken(true);
+      const current = auth.currentUser;
+      setUser(current);
+      setEmailVerifiedFlag(Boolean(current?.emailVerified));
+      if (!current?.emailVerified) {
+        setAuthError('A confirmação ainda não foi concluída. Abra o link no seu e-mail primeiro.');
+      }
+    } catch {
+      setAuthError('Não foi possível verificar agora.');
     } finally {
       setAuthLoading(false);
     }
@@ -149,10 +205,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const handleSignOut = async () => {
     setAuthError('');
+    setAuthInfoMessage('');
+    setPasswordInput('');
     try {
       await signOut(auth);
     } catch {
-      setAuthError('Erro ao sair da conta.');
+      setAuthError('Erro ao bloquear o painel.');
     }
   };
 
@@ -268,7 +326,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span>Sair</span>
+                <span>Bloquear</span>
               </button>
             )}
             <button
@@ -289,14 +347,32 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           </div>
         ) : !user ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
-            <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+            <form
+              onSubmit={handlePasswordSignIn}
+              className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4"
+            >
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
                   Acesso Restrito
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Entre com a conta Google autorizada (<span className="text-zinc-200">{ADMIN_EMAIL}</span>) para editar vídeos, descrições e projetos publicados no Firebase.
+                  Digite a senha para postar links, alterar o vídeo central e editar a vitrine.
                 </p>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                  Senha de acesso
+                </label>
+                <input
+                  type="password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Digite a senha"
+                  required
+                  autoFocus
+                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                />
               </div>
 
               {authError && (
@@ -304,25 +380,23 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               )}
 
               <button
-                type="button"
-                onClick={handleGoogleSignIn}
+                type="submit"
                 disabled={authLoading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
+                className="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
               >
-                <LogIn className="h-4 w-4" />
-                <span>{authLoading ? 'Conectando...' : 'Entrar com Google'}</span>
+                {authLoading ? 'Verificando...' : 'Entrar no Painel'}
               </button>
-            </div>
+            </form>
           </div>
-        ) : !isAdminUser ? (
+        ) : !isMatchingAdminEmail ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Conta sem permissão de administrador
+                  Sessão anterior detectada
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Você entrou como <span className="text-zinc-200">{user.email}</span>. Para editar a vitrine, entre com a conta <span className="text-emerald-400">{ADMIN_EMAIL}</span>.
+                  Clique abaixo para entrar usando a senha administrativa.
                 </p>
               </div>
 
@@ -332,8 +406,47 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Trocar conta</span>
+                <span>Entrar com Senha</span>
               </button>
+            </div>
+          </div>
+        ) : !isAdminUser ? (
+          <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
+            <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
+              <div className="space-y-1.5">
+                <h3 className="font-display text-lg font-semibold text-white">
+                  Confirmação necessária
+                </h3>
+                <p className="text-xs leading-relaxed text-zinc-400">
+                  Para liberar as alterações no Firebase, confirme uma única vez o e-mail de segurança.
+                </p>
+              </div>
+
+              {authInfoMessage && (
+                <p className="text-xs font-medium text-emerald-400">{authInfoMessage}</p>
+              )}
+              {authError && (
+                <p className="text-xs font-medium text-rose-400">{authError}</p>
+              )}
+
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleSendVerification}
+                  disabled={authLoading}
+                  className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
+                >
+                  Enviar link de confirmação
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRefreshVerification}
+                  disabled={authLoading}
+                  className="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
+                >
+                  Já confirmei, continuar
+                </button>
+              </div>
             </div>
           </div>
         ) : (
