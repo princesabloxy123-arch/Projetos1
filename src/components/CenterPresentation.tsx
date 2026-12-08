@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Film,
   MessageCircle,
   Plus,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ interface CenterPresentationProps {
   viewerPaused?: boolean;
   onOpenAdminProjects: () => void;
   onExpandProject: (project: ProjectItem) => void;
+  onOpenFlash?: (project: ProjectItem) => void;
 }
 
 export const CenterPresentation: React.FC<CenterPresentationProps> = ({
@@ -25,6 +27,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   viewerPaused = false,
   onOpenAdminProjects,
   onExpandProject,
+  onOpenFlash,
 }) => {
   const [copied, setCopied] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -222,6 +225,18 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
               </>
             )}
 
+            {onOpenFlash && visibleProjects.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onOpenFlash(visibleProjects[0])}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+                title="Assistir apresentação Flash Cinema com música de suspense"
+              >
+                <Film className="h-3.5 w-3.5" />
+                <span>Flash Cinema</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenAdminProjects}
@@ -280,6 +295,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   <VercelPreviewCard
                     project={item}
                     onExpand={onExpandProject}
+                    onOpenFlash={onOpenFlash}
                     lazyMount={idx >= 12}
                     keepAlive={keepAlive}
                     canAutoLoad

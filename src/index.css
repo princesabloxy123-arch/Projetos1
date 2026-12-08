@@ -49,3 +49,55 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
 }
+
+@keyframes kenburns-pan-left {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.12) translate3d(-2.5%, -1.5%, 0);
+  }
+}
+
+@keyframes kenburns-pan-right {
+  0% {
+    transform: scale(1.1) translate3d(-2%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(1.5%, 0%, 0);
+  }
+}
+
+@keyframes eq-pulse {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-kenburns-a {
+  animation: kenburns-pan-left 6s ease-out forwards;
+  will-change: transform;
+}
+
+.animate-kenburns-b {
+  animation: kenburns-pan-right 6s ease-out forwards;
+  will-change: transform;
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-pulse 0.75s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-kenburns-a,
+  .animate-kenburns-b,
+  .animate-eq-bar {
+    animation: none;
+    transform: none;
+  }
+}
+

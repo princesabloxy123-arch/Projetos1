@@ -8,6 +8,7 @@ interface MiniProjectMarqueeProps {
   position: 'top' | 'bottom';
   viewerPaused?: boolean;
   onExpandProject: (project: ProjectItem) => void;
+  onOpenFlash?: (project: ProjectItem) => void;
 }
 
 export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
@@ -15,6 +16,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
   position,
   viewerPaused = false,
   onExpandProject,
+  onOpenFlash,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -174,6 +176,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
             <VercelPreviewCard
               project={item}
               onExpand={onExpandProject}
+              onOpenFlash={onOpenFlash}
               compact
               lazyMount={idx >= 12}
               keepAlive={keepAlive}

@@ -1,6 +1,7 @@
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   limit,
@@ -14,12 +15,13 @@ import {
   app,
   db,
   DEFAULT_PORTFOLIO_CONFIG,
+  enrichAndMergeShowcaseProjects,
   handleFirestoreError,
   OperationType,
   sanitizeHttpUrl,
   setActiveAuthUser,
 } from './firebase';
-import type { PortfolioConfig, ProjectItem } from './types';
+import type { ContactMessageRecord, PortfolioConfig, ProjectItem } from './types';
 
 export const auth = getAuth(app);
 
@@ -37,7 +39,7 @@ export async function fetchAllProjectsForAdmin(): Promise<ProjectItem[]> {
   try {
     const q = query(collection(db, projectsPath), limit(100));
     const snap = await getDocs(q);
-    return snap.docs
+    const list = snap.docs
       .map((d) => {
         const data = d.data();
         return {
@@ -57,6 +59,7 @@ export async function fetchAllProjectsForAdmin(): Promise<ProjectItem[]> {
         } as ProjectItem;
       })
       .sort((a, b) => a.order - b.order);
+    return enrichAndMergeShowcaseProjects(list);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, projectsPath);
   }
@@ -174,5 +177,45 @@ export async function savePortfolioToFirestore(
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'projects');
+  }
+}
+
+export async function fetchContactMessagesForAdmin(): Promise<ContactMessageRecord[]> {
+  const path = 'contactMessages';
+  try {
+    const snap = await getDocs(query(collection(db, path), limit(50)));
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const ts = data.createdAt as Timestamp | undefined;
+        const ms = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : 0;
+        const label =
+          ts && typeof ts.toDate === 'function'
+            ? ts.toDate().toLocaleString('pt-BR')
+            : 'Recente';
+        return {
+          id: d.id,
+          senderName: typeof data.senderName === 'string' ? data.senderName : 'Visitante',
+          senderEmail: typeof data.senderEmail === 'string' ? data.senderEmail : '',
+          senderWhatsapp: typeof data.senderWhatsapp === 'string' ? data.senderWhatsapp : '',
+          projectTitle: typeof data.projectTitle === 'string' ? data.projectTitle : 'Geral',
+          message: typeof data.message === 'string' ? data.message : '',
+          createdAtLabel: label,
+          _ms: ms,
+        };
+      })
+      .sort((a, b) => b._ms - a._ms)
+      .map(({ _ms: _ignored, ...rest }) => rest);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function deleteContactMessageForAdmin(id: string): Promise<void> {
+  const path = `contactMessages/${id}`;
+  try {
+    await deleteDoc(doc(db, 'contactMessages', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }

@@ -1,40 +1,46 @@
 import React from 'react';
 
-interface ErrorBoundaryState {
-  hasError: boolean;
-  message: string;
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
 }
 
-export class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  ErrorBoundaryState
-> {
-  constructor(props: { children: React.ReactNode }) {
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  constructor(props: ErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    return { hasError: true, message: error.message || 'Ocorreu um erro inesperado.' };
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error): void {
+    console.error('Application Error:', error);
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090B] px-6 text-center text-zinc-200">
-          <h2 className="font-display text-lg font-semibold text-white">
-            Não foi possível exibir a página
-          </h2>
-          <p className="mt-2 max-w-md text-xs text-zinc-400">
-            Verifique sua conexão ou as permissões do Firebase e tente novamente.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="mt-4 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
-          >
-            Recarregar página
-          </button>
+        <div className="flex min-h-screen items-center justify-center bg-[#09090B] p-6 text-center text-zinc-100">
+          <div className="max-w-md space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
+            <h1 className="font-display text-xl font-bold text-white">
+              Algo inesperado aconteceu
+            </h1>
+            <p className="text-sm text-zinc-300">
+              Recarregue a página para continuar visualizando os projetos.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+            >
+              Recarregar página
+            </button>
+          </div>
         </div>
       );
     }

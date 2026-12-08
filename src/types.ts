@@ -37,3 +37,38 @@ export interface AdminAuthStatus {
   configured: boolean;
   envManaged: boolean;
 }
+
+export type PollOptionKey = 'excelente' | 'muito_bom' | 'inovador' | 'quero_contratar';
+
+export interface PollCounts {
+  excelente: number;
+  muito_bom: number;
+  inovador: number;
+  quero_contratar: number;
+  total: number;
+}
+
+export interface ProjectReview {
+  id: string;
+  authorName: string;
+  state: string;
+  city: string;
+  projectTitle: string;
+  rating: number;
+  comment: string;
+  visible: boolean;
+  createdAtLabel?: string;
+}
+
+export interface ContactMessageInput {
+  senderName: string;
+  senderEmail: string;
+  senderWhatsapp: string;
+  projectTitle: string;
+  message: string;
+}
+
+export interface ContactMessageRecord extends ContactMessageInput {
+  id: string;
+  createdAtLabel: string;
+}

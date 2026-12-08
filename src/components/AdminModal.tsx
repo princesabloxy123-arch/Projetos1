@@ -16,6 +16,7 @@ import {
   LayoutGrid,
   Lock,
   LogOut,
+  Mail,
   MessageCircle,
   Plus,
   Save,
@@ -26,12 +27,19 @@ import React, { useEffect, useState } from 'react';
 import { ADMIN_EMAIL } from '../defaults';
 import {
   auth,
+  deleteContactMessageForAdmin,
   fetchAllProjectsForAdmin,
+  fetchContactMessagesForAdmin,
   savePortfolioToFirestore,
 } from '../firebaseAdmin';
-import type { PortfolioConfig, ProjectItem, ProjectSide } from '../types';
+import type {
+  ContactMessageRecord,
+  PortfolioConfig,
+  ProjectItem,
+  ProjectSide,
+} from '../types';
 
-export type AdminTab = 'video' | 'projects' | 'whatsapp';
+export type AdminTab = 'video' | 'projects' | 'whatsapp' | 'messages';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -59,6 +67,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const [draft, setDraft] = useState<PortfolioConfig>(config);
   const [existingProjects, setExistingProjects] = useState<ProjectItem[]>(config.projects);
+  const [contactMessages, setContactMessages] = useState<ContactMessageRecord[]>([]);
   const [loadingAdminData, setLoadingAdminData] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -103,15 +112,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
     let active = true;
     setLoadingAdminData(true);
-    fetchAllProjectsForAdmin()
-      .then((allProjects) => {
+    Promise.allSettled([
+      fetchAllProjectsForAdmin(),
+      fetchContactMessagesForAdmin(),
+    ])
+      .then(([projectsRes, messagesRes]) => {
         if (!active) return;
-        setExistingProjects(allProjects);
-        setDraft((prev) => ({ ...prev, projects: allProjects }));
-      })
-      .catch(() => {
-        if (active) {
+        if (projectsRes.status === 'fulfilled') {
+          setExistingProjects(projectsRes.value);
+          setDraft((prev) => ({ ...prev, projects: projectsRes.value }));
+        } else {
           setSaveError('Não foi possível carregar a lista completa de projetos.');
+        }
+        if (messagesRes.status === 'fulfilled') {
+          setContactMessages(messagesRes.value);
         }
       })
       .finally(() => {
@@ -525,6 +539,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span>WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('messages')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'messages'
+                    ? 'bg-zinc-800 text-white'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Mensagens ({contactMessages.length})</span>
               </button>
             </div>
 
@@ -1002,6 +1029,78 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       />
                     </div>
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'messages' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-sm font-semibold text-white">
+                      Contatos enviados pelo formulário
+                    </h3>
+                    <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                      {contactMessages.length} recebidas
+                    </span>
+                  </div>
+
+                  {contactMessages.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center text-xs text-zinc-500">
+                      Nenhuma mensagem recebida pelo formulário ainda.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {contactMessages.map((msg) => (
+                        <div
+                          key={msg.id}
+                          className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-xs">
+                              <span className="font-semibold text-white">{msg.senderName}</span>
+                              <span className="mx-1.5 text-zinc-600">·</span>
+                              <span className="font-mono text-emerald-400">{msg.senderEmail}</span>
+                              {msg.senderWhatsapp && (
+                                <>
+                                  <span className="mx-1.5 text-zinc-600">·</span>
+                                  <span className="font-mono text-zinc-300">{msg.senderWhatsapp}</span>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-[11px] text-zinc-500">
+                                {msg.createdAtLabel}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await deleteContactMessageForAdmin(msg.id);
+                                    setContactMessages((prev) =>
+                                      prev.filter((m) => m.id !== msg.id)
+                                    );
+                                  } catch {
+                                    setSaveError('Erro ao remover mensagem.');
+                                  }
+                                }}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-rose-400 hover:bg-rose-950/40"
+                                title="Apagar mensagem"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="text-[11px] font-medium text-zinc-400">
+                            Interesse: {msg.projectTitle}
+                          </p>
+                          <p className="text-xs leading-relaxed text-zinc-200 whitespace-pre-line">
+                            {msg.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

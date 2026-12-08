@@ -41,7 +41,7 @@
     },
     "Project": {
       "title": "Project",
-      "description": "A project or link displayed in the moving showcase rails.",
+      "description": "A project or link displayed in the showcase.",
       "type": "object",
       "properties": {
         "title": { "type": "string", "minLength": 1, "maxLength": 80 },
@@ -69,6 +69,65 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Contact inquiry submitted by a visitor via the contact form.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "senderEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "senderWhatsapp": { "type": "string", "maxLength": 30 },
+        "projectTitle": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderName",
+        "senderEmail",
+        "senderWhatsapp",
+        "projectTitle",
+        "message",
+        "createdAt"
+      ]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Visitor opinion poll vote about the projects showcase.",
+      "type": "object",
+      "properties": {
+        "option": {
+          "type": "string",
+          "enum": ["excelente", "muito_bom", "inovador", "quero_contratar"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["option", "createdAt"]
+    },
+    "ProjectReview": {
+      "title": "ProjectReview",
+      "description": "Public visitor testimonial and state review about the projects.",
+      "type": "object",
+      "properties": {
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 2, "pattern": "^[A-Z]{2}$" },
+        "city": { "type": "string", "maxLength": 60 },
+        "projectTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "visible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorName",
+        "state",
+        "city",
+        "projectTitle",
+        "rating",
+        "comment",
+        "visible",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -78,7 +137,19 @@
     },
     "/projects/{projectId}": {
       "schema": { "$ref": "#/entities/Project" },
-      "description": "Stores portfolio project links displayed in the moving rails."
+      "description": "Stores portfolio project links displayed in the showcase."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Stores private visitor contact submissions (admin-only read)."
+    },
+    "/pollVotes/{voteId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Stores anonymous visitor poll votes."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ProjectReview" },
+      "description": "Stores public visitor reviews and comments from Brazilian states."
     }
   }
 }

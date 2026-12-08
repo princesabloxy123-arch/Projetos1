@@ -9,13 +9,33 @@ import {
   getFirestore,
   limit,
   query,
+  serverTimestamp,
+  setDoc,
   where,
+  type Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { ADMIN_EMAIL, DEFAULT_PORTFOLIO_CONFIG } from './defaults';
-import type { PortfolioConfig, ProjectItem } from './types';
+import {
+  ADMIN_EMAIL,
+  DEFAULT_PORTFOLIO_CONFIG,
+  enrichAndMergeShowcaseProjects,
+  OFFICIAL_SHOWCASE_PROJECTS,
+} from './defaults';
+import type {
+  ContactMessageInput,
+  PollCounts,
+  PollOptionKey,
+  PortfolioConfig,
+  ProjectItem,
+  ProjectReview,
+} from './types';
 
-export { ADMIN_EMAIL, DEFAULT_PORTFOLIO_CONFIG };
+export {
+  ADMIN_EMAIL,
+  DEFAULT_PORTFOLIO_CONFIG,
+  enrichAndMergeShowcaseProjects,
+  OFFICIAL_SHOWCASE_PROJECTS,
+};
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -191,11 +211,165 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
       })
       .sort((a, b) => a.order - b.order);
 
+    const mergedProjects = enrichAndMergeShowcaseProjects(projects);
+
     return {
       ...baseConfig,
-      projects,
+      projects: mergedProjects,
     };
   }
 
   handleFirestoreError(projectsResult.reason, OperationType.LIST, 'projects');
+}
+
+function makeSafeId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}-${Date.now()}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '-');
+}
+
+function formatTimestampPtBr(ts: unknown): string {
+  if (ts && typeof ts === 'object' && 'toDate' in ts && typeof (ts as Timestamp).toDate === 'function') {
+    try {
+      return (ts as Timestamp).toDate().toLocaleDateString('pt-BR');
+    } catch {
+      return 'Recente';
+    }
+  }
+  return 'Recente';
+}
+
+export async function fetchPollCounts(): Promise<PollCounts> {
+  const counts: PollCounts = {
+    excelente: 0,
+    muito_bom: 0,
+    inovador: 0,
+    quero_contratar: 0,
+    total: 0,
+  };
+  try {
+    const q = query(
+      collection(db, 'pollVotes'),
+      where('option', 'in', ['excelente', 'muito_bom', 'inovador', 'quero_contratar']),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    for (const d of snap.docs) {
+      const opt: unknown = d.data().option;
+      if (
+        opt === 'excelente' ||
+        opt === 'muito_bom' ||
+        opt === 'inovador' ||
+        opt === 'quero_contratar'
+      ) {
+        counts[opt] += 1;
+        counts.total += 1;
+      }
+    }
+    return counts;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'pollVotes');
+  }
+}
+
+export async function submitPollVote(option: PollOptionKey): Promise<void> {
+  const id = makeSafeId('vote');
+  const path = `pollVotes/${id}`;
+  try {
+    await setDoc(doc(db, 'pollVotes', id), {
+      option,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchPublicReviews(): Promise<ProjectReview[]> {
+  try {
+    const q = query(collection(db, 'reviews'), where('visible', '==', true), limit(50));
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const createdAtMs =
+          data.createdAt && typeof data.createdAt === 'object' && 'toMillis' in data.createdAt
+            ? Number((data.createdAt as Timestamp).toMillis())
+            : 0;
+        return {
+          id: d.id,
+          authorName: typeof data.authorName === 'string' ? data.authorName : 'Visitante',
+          state: typeof data.state === 'string' ? data.state : 'AP',
+          city: typeof data.city === 'string' ? data.city : '',
+          projectTitle: typeof data.projectTitle === 'string' ? data.projectTitle : 'Vitrine',
+          rating: typeof data.rating === 'number' ? Math.max(1, Math.min(5, Math.round(data.rating))) : 5,
+          comment: typeof data.comment === 'string' ? data.comment : '',
+          visible: Boolean(data.visible),
+          createdAtLabel: formatTimestampPtBr(data.createdAt),
+          _createdAtMs: createdAtMs,
+        };
+      })
+      .sort((a, b) => b._createdAtMs - a._createdAtMs)
+      .map(({ _createdAtMs: _ignored, ...rest }) => rest);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'reviews');
+  }
+}
+
+export async function submitProjectReview(input: {
+  authorName: string;
+  state: string;
+  city: string;
+  projectTitle: string;
+  rating: number;
+  comment: string;
+}): Promise<ProjectReview> {
+  const id = makeSafeId('rev');
+  const path = `reviews/${id}`;
+  const cleanState = input.state.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2) || 'AP';
+  const payload = {
+    authorName: input.authorName.trim().slice(0, 60),
+    state: cleanState.length === 2 ? cleanState : 'AP',
+    city: input.city.trim().slice(0, 60),
+    projectTitle: (input.projectTitle.trim() || 'Projetos em Geral').slice(0, 80),
+    rating: Math.max(1, Math.min(5, Math.round(input.rating))),
+    comment: input.comment.trim().slice(0, 400),
+    visible: true,
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'reviews', id), payload);
+    return {
+      id,
+      authorName: payload.authorName,
+      state: payload.state,
+      city: payload.city,
+      projectTitle: payload.projectTitle,
+      rating: payload.rating,
+      comment: payload.comment,
+      visible: true,
+      createdAtLabel: 'Agora mesmo',
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function submitContactMessage(input: ContactMessageInput): Promise<void> {
+  const id = makeSafeId('msg');
+  const path = `contactMessages/${id}`;
+  const payload = {
+    senderName: input.senderName.trim().slice(0, 80),
+    senderEmail: input.senderEmail.trim().slice(0, 120),
+    senderWhatsapp: input.senderWhatsapp.trim().slice(0, 30),
+    projectTitle: (input.projectTitle.trim() || 'Contato Geral').slice(0, 80),
+    message: input.message.trim().slice(0, 1000),
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'contactMessages', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
 }

@@ -1,5 +1,6 @@
 import {
   ExternalLink,
+  Film,
   Globe,
   Loader2,
   Maximize2,
@@ -22,6 +23,7 @@ import {
 interface VercelPreviewCardProps {
   project: ProjectItem;
   onExpand: (project: ProjectItem) => void;
+  onOpenFlash?: (project: ProjectItem) => void;
   compact?: boolean;
   lazyMount?: boolean;
   keepAlive?: boolean;
@@ -34,6 +36,7 @@ interface VercelPreviewCardProps {
 export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   project,
   onExpand,
+  onOpenFlash,
   compact = false,
   lazyMount = false,
   keepAlive = false,
@@ -285,9 +288,9 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 }
               }}
               className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white whitespace-nowrap shrink-0"
-              title={viewMode === 'live' ? 'Mostrar capa leve' : 'Carregar tela inicial'}
+              title={viewMode === 'live' ? 'Mostrar foto de capa' : 'Carregar site ao vivo'}
             >
-              {viewMode === 'live' ? 'Leve' : 'Tela'}
+              {viewMode === 'live' ? 'Capa' : 'Ao Vivo'}
             </button>
           )}
 
@@ -304,6 +307,19 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               ) : (
                 <Monitor className="h-3 w-3" />
               )}
+            </button>
+          )}
+
+          {onOpenFlash && (
+            <button
+              type="button"
+              onClick={() => onOpenFlash(project)}
+              className="inline-flex h-6 items-center gap-1 rounded border border-emerald-500/35 bg-emerald-950/40 px-1.5 text-[10px] font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+              title={`Abrir Flash Cinema de ${project.title}`}
+              aria-label={`Abrir Flash Cinema de ${project.title}`}
+            >
+              <Film className="h-2.5 w-2.5" />
+              {!compact && <span>Flash</span>}
             </button>
           )}
 
@@ -486,12 +502,12 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             {coverImage && !imgFailed ? (
               <img
                 src={coverImage}
-                alt={`Prévia do projeto ${project.title}`}
+                alt={`Foto de capa do projeto ${project.title}`}
                 loading={shouldLazyMount ? 'lazy' : 'eager'}
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
               />
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-4 text-center">

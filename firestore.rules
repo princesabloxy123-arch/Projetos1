@@ -127,6 +127,69 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'senderName',
+          'senderEmail',
+          'senderWhatsapp',
+          'projectTitle',
+          'message',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'senderWhatsapp',
+          'projectTitle',
+          'message',
+          'createdAt'
+        ])
+        && data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 80
+        && data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 120
+        && data.senderWhatsapp is string && data.senderWhatsapp.size() <= 30
+        && data.projectTitle is string && data.projectTitle.size() <= 80
+        && data.message is string && data.message.size() >= 5 && data.message.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPollVote(data) {
+      return data.keys().hasAll(['option', 'createdAt'])
+        && data.keys().hasOnly(['option', 'createdAt'])
+        && data.option in ['excelente', 'muito_bom', 'inovador', 'quero_contratar']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'authorName',
+          'state',
+          'city',
+          'projectTitle',
+          'rating',
+          'comment',
+          'visible',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorName',
+          'state',
+          'city',
+          'projectTitle',
+          'rating',
+          'comment',
+          'visible',
+          'createdAt'
+        ])
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 60
+        && data.state is string && data.state.size() == 2 && data.state.matches('^[A-Z]{2}$')
+        && data.city is string && data.city.size() <= 60
+        && data.projectTitle is string && data.projectTitle.size() >= 1 && data.projectTitle.size() <= 80
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 400
+        && data.visible is bool
+        && data.createdAt is timestamp;
+    }
+
     match /admins/{adminUid} {
       allow get: if isSignedIn() && request.auth.uid == adminUid;
       allow list, create, update, delete: if false;
@@ -191,6 +254,45 @@ service cloud.firestore {
           'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /pollVotes/{voteId} {
+      allow get: if isValidId(voteId)
+        && existing().option in ['excelente', 'muito_bom', 'inovador', 'quero_contratar'];
+      allow list: if resource.data.option in ['excelente', 'muito_bom', 'inovador', 'quero_contratar'];
+      allow create: if isValidId(voteId)
+        && isValidPollVote(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(voteId);
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().visible == true
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'visible',
+          'rating',
+          'comment'
+        ]);
+      allow delete: if isAdmin() && isValidId(reviewId);
     }
 
     match /test/{docId} {
