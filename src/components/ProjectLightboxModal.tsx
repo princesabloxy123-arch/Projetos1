@@ -33,10 +33,16 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
     setIframeLoaded(false);
     setSlowLoad(false);
     if (!project || mode !== 'live') return;
-    const timer = window.setTimeout(() => {
+    const badgeTimer = window.setTimeout(() => {
+      setIframeLoaded(true);
+    }, 750);
+    const slowTimer = window.setTimeout(() => {
       setSlowLoad(true);
     }, 3500);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(badgeTimer);
+      window.clearTimeout(slowTimer);
+    };
   }, [project, mode, device]);
 
   if (!project) return null;

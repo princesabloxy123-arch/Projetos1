@@ -27,7 +27,6 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   onExpandProject,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [loadSlot, setLoadSlot] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -50,7 +49,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     [config.projects]
   );
 
-  const keepAlive = visibleProjects.length <= 12;
+  const keepAlive = visibleProjects.length <= 24;
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -63,19 +62,6 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     setCanScrollLeft(el.scrollLeft > 8);
     setCanScrollRight(maxScroll - el.scrollLeft > 8);
   }, []);
-
-  useEffect(() => {
-    setLoadSlot(0);
-  }, [visibleProjects.length]);
-
-  useEffect(() => {
-    const maxSlots = visibleProjects.length - 1;
-    if (loadSlot >= maxSlots) return;
-    const timer = window.setTimeout(() => {
-      setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [loadSlot, visibleProjects.length]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -149,14 +135,6 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
       behavior: 'smooth',
     });
   };
-
-  const advanceLoadSlot = useCallback(
-    (slotIdx: number) => {
-      const maxSlots = visibleProjects.length - 1;
-      setLoadSlot((prev) => (prev <= slotIdx ? Math.min(maxSlots, slotIdx + 1) : prev));
-    },
-    [visibleProjects.length]
-  );
 
   const handleCopyNumber = async () => {
     try {
@@ -302,10 +280,9 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   <VercelPreviewCard
                     project={item}
                     onExpand={onExpandProject}
-                    lazyMount
+                    lazyMount={idx >= 12}
                     keepAlive={keepAlive}
-                    canAutoLoad={idx <= loadSlot}
-                    onLoadSettled={() => advanceLoadSlot(idx)}
+                    canAutoLoad
                     viewerRootRef={scrollRef}
                     viewerPaused={viewerPaused}
                   />

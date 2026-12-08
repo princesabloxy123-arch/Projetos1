@@ -55,7 +55,7 @@ export default function App() {
       if (!project.visible || !project.url) continue;
       try {
         const origin = new URL(project.url).origin;
-        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 8) {
+        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 24) {
           seen.add(origin);
           if (!document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
             const dns = document.createElement('link');
@@ -93,8 +93,13 @@ export default function App() {
       .catch(() => {
         // Keep cached/default content visible if network fails
       });
+    const preloadTimer = window.setTimeout(() => {
+      void import('./components/ProjectLightboxModal');
+    }, 120);
+
     return () => {
       active = false;
+      window.clearTimeout(preloadTimer);
     };
   }, []);
 

@@ -17,7 +17,6 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
   onExpandProject,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [loadSlot, setLoadSlot] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -37,7 +36,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
     [projects]
   );
 
-  const keepAlive = visibleProjects.length <= 12;
+  const keepAlive = visibleProjects.length <= 24;
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -50,19 +49,6 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
     setCanScrollLeft(el.scrollLeft > 8);
     setCanScrollRight(maxScroll - el.scrollLeft > 8);
   }, []);
-
-  useEffect(() => {
-    setLoadSlot(0);
-  }, [visibleProjects.length]);
-
-  useEffect(() => {
-    const maxSlots = visibleProjects.length - 1;
-    if (loadSlot >= maxSlots) return;
-    const timer = window.setTimeout(() => {
-      setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [loadSlot, visibleProjects.length]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -137,14 +123,6 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
     });
   };
 
-  const advanceLoadSlot = useCallback(
-    (slotIdx: number) => {
-      const maxSlots = visibleProjects.length - 1;
-      setLoadSlot((prev) => (prev <= slotIdx ? Math.min(maxSlots, slotIdx + 1) : prev));
-    },
-    [visibleProjects.length]
-  );
-
   if (visibleProjects.length === 0) {
     return null;
   }
@@ -197,10 +175,9 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
               project={item}
               onExpand={onExpandProject}
               compact
-              lazyMount
+              lazyMount={idx >= 12}
               keepAlive={keepAlive}
-              canAutoLoad={idx <= loadSlot}
-              onLoadSettled={() => advanceLoadSlot(idx)}
+              canAutoLoad
               viewerRootRef={scrollRef}
               viewerPaused={viewerPaused}
             />

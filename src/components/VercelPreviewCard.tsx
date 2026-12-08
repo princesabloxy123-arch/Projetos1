@@ -98,12 +98,12 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
     }
   }, [iframeLoaded, onLoadSettled]);
 
-  // Never leave a loading indicator spinning beyond 850ms once the iframe starts rendering
+  // Never leave a loading indicator spinning beyond 450ms once the iframe starts rendering
   useEffect(() => {
     if (!iframeLoaded && viewMode === 'live' && shouldShowFrontFrame) {
       const timer = window.setTimeout(() => {
         setIframeLoaded(true);
-      }, 850);
+      }, 450);
       return () => window.clearTimeout(timer);
     }
   }, [iframeLoaded, viewMode, shouldShowFrontFrame]);
@@ -135,8 +135,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
       },
       {
         root: viewerRootRef?.current ?? null,
-        rootMargin: '0px 450px 0px 450px',
-        threshold: 0.05,
+        rootMargin: '0px 2500px 0px 2500px',
+        threshold: 0.01,
       }
     );
     io.observe(el);
@@ -368,7 +368,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                   <img
                     src={coverImage}
                     alt={`Capa de ${project.title}`}
-                    loading="lazy"
+                    loading={shouldLazyMount ? 'lazy' : 'eager'}
                     decoding="async"
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
@@ -438,6 +438,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 <iframe
                   src={safeUrl}
                   title={project.title}
+                  loading="eager"
                   tabIndex={-1}
                   referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin"
@@ -486,7 +487,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               <img
                 src={coverImage}
                 alt={`Prévia do projeto ${project.title}`}
-                loading="lazy"
+                loading={shouldLazyMount ? 'lazy' : 'eager'}
                 decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
