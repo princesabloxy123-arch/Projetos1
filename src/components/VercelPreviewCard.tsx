@@ -75,7 +75,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   const isActiveInViewer = isInViewer && !viewerPaused;
   const allowFrontFrame = canAutoLoad || manualLive;
   const shouldShowFrontFrame =
-    allowFrontFrame && (keepAlive ? hasEnteredViewer && !viewerPaused : isActiveInViewer);
+    allowFrontFrame && (keepAlive ? hasEnteredViewer : isActiveInViewer);
   const isAudioOn = isActiveInViewer && isPlayingMedia && !manualMuted;
 
   useEffect(() => {
@@ -97,6 +97,16 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
       onLoadSettled();
     }
   }, [iframeLoaded, onLoadSettled]);
+
+  // Never leave a loading indicator spinning beyond 850ms once the iframe starts rendering
+  useEffect(() => {
+    if (!iframeLoaded && viewMode === 'live' && shouldShowFrontFrame) {
+      const timer = window.setTimeout(() => {
+        setIframeLoaded(true);
+      }, 850);
+      return () => window.clearTimeout(timer);
+    }
+  }, [iframeLoaded, viewMode, shouldShowFrontFrame]);
 
   // Pause video/audio automatically whenever the card leaves the viewer panel
   useEffect(() => {
@@ -125,8 +135,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
       },
       {
         root: viewerRootRef?.current ?? null,
-        rootMargin: '0px',
-        threshold: 0.15,
+        rootMargin: '0px 450px 0px 450px',
+        threshold: 0.05,
       }
     );
     io.observe(el);
@@ -420,6 +430,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 height: `${targetHeight}px`,
                 transform: `scale(${scale})`,
                 transformOrigin: 'top center',
+                contain: 'layout style paint',
               }}
               className="pointer-events-none shrink-0 bg-zinc-950"
             >
@@ -429,7 +440,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                   title={project.title}
                   tabIndex={-1}
                   referrerPolicy="no-referrer"
-                  sandbox="allow-scripts allow-same-origin allow-forms"
+                  sandbox="allow-scripts allow-same-origin"
                   onLoad={() => setIframeLoaded(true)}
                   className="h-full w-full border-0 bg-transparent"
                 />

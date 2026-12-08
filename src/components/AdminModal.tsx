@@ -379,7 +379,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   Acesso Restrito
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Digite a senha para postar links, alterar o vídeo central e editar a vitrine.
+                  Digite a senha para abrir, postar ou editar os projetos e configurar a vitrine.
                 </p>
               </div>
 

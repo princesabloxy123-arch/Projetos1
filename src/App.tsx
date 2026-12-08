@@ -58,7 +58,7 @@ export default function App() {
       if (!project.visible || !project.url) continue;
       try {
         const origin = new URL(project.url).origin;
-        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 12) {
+        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 8) {
           seen.add(origin);
           if (!document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
             const dns = document.createElement('link');
@@ -116,7 +116,6 @@ export default function App() {
           onExpandProject={setExpandedProject}
           paused={allMotionPaused}
           onHoverChange={setStripHovered}
-          initialDelayMs={550}
         />
 
         <CenterPresentation
@@ -135,7 +134,6 @@ export default function App() {
           onExpandProject={setExpandedProject}
           paused={allMotionPaused}
           onHoverChange={setStripHovered}
-          initialDelayMs={950}
         />
       </main>
 

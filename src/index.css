@@ -21,15 +21,6 @@
   }
 }
 
-@keyframes vertical-marquee-up {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, -50%, 0);
-  }
-}
-
 @keyframes horizontal-marquee-left {
   0% {
     transform: translate3d(0, 0, 0);
@@ -44,23 +35,16 @@
   touch-action: pan-y;
 }
 
-.animate-vertical-marquee {
-  animation: vertical-marquee-up var(--marquee-duration, 24s) linear infinite;
-  will-change: transform;
-}
-
 .animate-horizontal-marquee {
   animation: horizontal-marquee-left var(--marquee-duration, 180s) linear infinite;
   will-change: transform;
 }
 
-.marquee-container.is-paused .animate-vertical-marquee,
 .marquee-container.is-paused .animate-horizontal-marquee {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-vertical-marquee,
   .animate-horizontal-marquee {
     animation: none;
   }

@@ -15,8 +15,6 @@ interface CenterPresentationProps {
   onExpandProject: (project: ProjectItem) => void;
 }
 
-const MAX_AUTO_LIVE_SLOTS = 4;
-
 export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
   viewerPaused = false,
@@ -41,16 +39,10 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     [config.projects]
   );
 
-  const marqueeItems = useMemo(() => {
-    if (visibleProjects.length === 0) return [];
-    if (visibleProjects.length === 1) {
-      return [...visibleProjects, ...visibleProjects];
-    }
-    return visibleProjects;
-  }, [visibleProjects]);
+  const marqueeItems = visibleProjects;
 
-  const durationSeconds = Math.max(105, marqueeItems.length * 48);
-  const keepAlive = marqueeItems.length <= 8;
+  const durationSeconds = Math.max(48, marqueeItems.length * 24);
+  const keepAlive = marqueeItems.length <= 10;
 
   useEffect(() => {
     setLoadSlot(0);
@@ -58,17 +50,21 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
 
   useEffect(() => {
     if (motionPaused) return;
-    const maxSlots = Math.min(MAX_AUTO_LIVE_SLOTS, marqueeItems.length * 2) - 1;
+    const maxSlots = marqueeItems.length * 2 - 1;
     if (loadSlot >= maxSlots) return;
     const timer = window.setTimeout(() => {
       setLoadSlot((prev) => Math.min(maxSlots, prev + 1));
-    }, 1800);
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [loadSlot, marqueeItems.length, motionPaused]);
 
-  const advanceLoadSlot = useCallback((slotIdx: number) => {
-    setLoadSlot((prev) => (prev <= slotIdx ? Math.min(MAX_AUTO_LIVE_SLOTS - 1, slotIdx + 1) : prev));
-  }, []);
+  const advanceLoadSlot = useCallback(
+    (slotIdx: number) => {
+      const maxSlots = marqueeItems.length * 2 - 1;
+      setLoadSlot((prev) => (prev <= slotIdx ? Math.min(maxSlots, slotIdx + 1) : prev));
+    },
+    [marqueeItems.length]
+  );
 
   const handleCopyNumber = async () => {
     try {
@@ -136,8 +132,8 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             type="button"
             onClick={onOpenAdminProjects}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white"
-            title="Adicionar projeto ou link"
-            aria-label="Adicionar projeto ou link"
+            title="Entrar com senha para postar ou editar projetos"
+            aria-label="Entrar com senha para postar ou editar projetos"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -170,7 +166,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                       onExpand={onExpandProject}
                       lazyMount
                       keepAlive={keepAlive}
-                      canAutoLoad={idx <= loadSlot && idx < MAX_AUTO_LIVE_SLOTS}
+                      canAutoLoad={idx <= loadSlot}
                       onLoadSettled={() => advanceLoadSlot(idx)}
                       viewerRootRef={marqueeRef}
                       viewerPaused={viewerPaused}
@@ -191,7 +187,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                         onExpand={onExpandProject}
                         lazyMount
                         keepAlive={keepAlive}
-                        canAutoLoad={slotIdx <= loadSlot && slotIdx < MAX_AUTO_LIVE_SLOTS}
+                        canAutoLoad={slotIdx <= loadSlot}
                         onLoadSettled={() => advanceLoadSlot(slotIdx)}
                         viewerRootRef={marqueeRef}
                         viewerPaused={viewerPaused}
