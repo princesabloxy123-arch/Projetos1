@@ -253,7 +253,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setAuthLoading(true);
     try {
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
       const cred = await signInWithPopup(auth, provider);
       setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
     } catch {
@@ -270,7 +269,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     try {
       await sendPasswordResetEmail(auth, ADMIN_EMAIL);
       setAuthInfoMessage(
-        `Link para definir ou alterar a senha enviado para ${ADMIN_EMAIL}.`
+        'Link para definir ou alterar a senha enviado para o e-mail de administrador.'
       );
     } catch {
       setAuthError(
@@ -584,7 +583,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 onClick={handleGoogleSignIn}
                 className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white disabled:opacity-60"
               >
-                Entrar com Google ({ADMIN_EMAIL})
+                Entrar com Google
               </button>
 
               <button

@@ -81,7 +81,7 @@ export const RightFloatingVideoWidget: React.FC<RightFloatingVideoWidgetProps> =
     return (
       <aside
         aria-label="Miniatura de vídeo lateral recolhida"
-        className="fixed right-2 top-[min(calc(50%+270px),calc(100vh-142px))] z-30 -translate-y-1/2"
+        className="fixed right-2 top-[min(calc(50%+225px),calc(100vh-165px))] z-30 -translate-y-1/2"
       >
         <button
           type="button"
@@ -100,7 +100,7 @@ export const RightFloatingVideoWidget: React.FC<RightFloatingVideoWidgetProps> =
   return (
     <aside
       aria-label="Miniatura flutuante de vídeo na lateral direita"
-      className="fixed right-2 sm:right-3 top-[min(calc(50%+270px),calc(100vh-142px))] z-30 -translate-y-1/2 w-[136px] sm:w-[156px] overflow-hidden rounded-xl border border-zinc-700/90 bg-zinc-950/95 shadow-2xl backdrop-blur-md"
+      className="fixed right-2 sm:right-3 top-[min(calc(50%+225px),calc(100vh-165px))] z-30 -translate-y-1/2 w-[136px] sm:w-[156px] overflow-hidden rounded-xl border border-zinc-700/90 bg-zinc-950/95 shadow-2xl backdrop-blur-md"
     >
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-1 border-b border-zinc-800 bg-zinc-900/90 px-2 py-1">
