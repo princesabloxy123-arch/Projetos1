@@ -92,12 +92,32 @@
   animation: eq-pulse 0.75s ease-in-out infinite;
 }
 
+@keyframes marquee-ticker {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-ticker {
+  animation: marquee-ticker 22s linear infinite;
+  will-change: transform;
+}
+
+.group:hover .animate-marquee-ticker {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns-a,
   .animate-kenburns-b,
-  .animate-eq-bar {
+  .animate-eq-bar,
+  .animate-marquee-ticker {
     animation: none;
     transform: none;
   }
 }
+
 

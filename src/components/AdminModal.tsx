@@ -1,8 +1,10 @@
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -14,6 +16,7 @@ import {
   EyeOff,
   Film,
   LayoutGrid,
+  Loader2,
   Lock,
   LogOut,
   Mail,
@@ -21,6 +24,7 @@ import {
   Plus,
   Save,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
@@ -49,6 +53,16 @@ interface AdminModalProps {
   onClose: () => void;
 }
 
+const EXPRESS_TOKEN_KEY = 'vitrine_express_admin_token';
+
+function readExpressToken(): string {
+  try {
+    return sessionStorage.getItem(EXPRESS_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
   initialTab,
@@ -58,6 +72,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authReady, setAuthReady] = useState(false);
+  const [expressToken, setExpressToken] = useState<string>(() => readExpressToken());
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authInfoMessage, setAuthInfoMessage] = useState('');
@@ -71,6 +86,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [loadingAdminData, setLoadingAdminData] = useState(false);
 
   const [saving, setSaving] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [saveMessage, setSaveMessage] = useState('');
   const [saveError, setSaveError] = useState('');
 
@@ -100,6 +116,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     Boolean(user) && user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   const isAdminUser = isMatchingAdminEmail && emailVerifiedFlag;
+  const hasWorkspaceAccess = isAdminUser || Boolean(expressToken);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -155,6 +172,53 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setAuthInfoMessage('');
     setAuthLoading(true);
     try {
+      let unlockedByServer = false;
+      let serverWrongPassword = false;
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: passwordInput }),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          if (res.ok) {
+            const payload = (await res.json()) as { token?: string };
+            if (payload.token) {
+              setExpressToken(payload.token);
+              try {
+                sessionStorage.setItem(EXPRESS_TOKEN_KEY, payload.token);
+              } catch {
+                // ignore storage errors
+              }
+              unlockedByServer = true;
+            }
+          } else if (res.status === 401) {
+            serverWrongPassword = true;
+          }
+        }
+      } catch {
+        // Static hosting without Express backend
+      }
+
+      if (unlockedByServer) {
+        setPasswordInput('');
+        // Also attempt Firebase Auth quietly in case Email/Password matches in Console
+        try {
+          const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, passwordInput);
+          setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+        } catch {
+          // Express server session already unlocked the editor
+        }
+        return;
+      }
+
+      if (serverWrongPassword) {
+        setAuthError('Senha incorreta.');
+        return;
+      }
+
       const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, passwordInput);
       setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
       setPasswordInput('');
@@ -165,11 +229,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           : '';
       if (code === 'auth/operation-not-allowed') {
         setAuthError(
-          'Ative o login por E-mail/senha no Console do Firebase (Authentication > Sign-in method).'
+          'Login por senha ainda não ativado no Firebase Console. Você pode entrar agora clicando em "Entrar com Google" abaixo.'
         );
       } else if (code === 'auth/user-not-found') {
         setAuthError(
-          'Conta de administrador ainda não criada no Firebase Authentication. Cadastre o e-mail e a senha no Console do Firebase.'
+          'Conta com senha ainda não cadastrada no Firebase. Use "Entrar com Google" abaixo para liberar na hora.'
         );
       } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
         setAuthError('Senha incorreta.');
@@ -178,6 +242,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       } else {
         setAuthError('Não foi possível validar a senha no momento.');
       }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthError('');
+    setAuthInfoMessage('');
+    setAuthLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ login_hint: ADMIN_EMAIL });
+      const cred = await signInWithPopup(auth, provider);
+      setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+    } catch {
+      setAuthError('Não foi possível concluir o login com Google.');
     } finally {
       setAuthLoading(false);
     }
@@ -194,7 +274,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       );
     } catch {
       setAuthError(
-        'Não foi possível enviar o e-mail de redefinição. Verifique no Console do Firebase se o login por E-mail/senha está ativo.'
+        'Não foi possível enviar o e-mail de redefinição. Use "Entrar com Google" abaixo.'
       );
     } finally {
       setAuthLoading(false);
@@ -240,6 +320,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setAuthError('');
     setAuthInfoMessage('');
     setPasswordInput('');
+    setExpressToken('');
+    try {
+      sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+    } catch {
+      // ignore storage errors
+    }
     try {
       await signOut(auth);
     } catch {
@@ -247,21 +333,86 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   };
 
+  const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !expressToken) return;
+
+    setUploadingVideo(true);
+    setSaveError('');
+    setSaveMessage('');
+    try {
+      const res = await fetch('/api/admin/upload-video', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${expressToken}`,
+          'Content-Type': file.type || 'video/mp4',
+        },
+        body: file,
+      });
+      if (res.status === 401) {
+        setExpressToken('');
+        sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+        setSaveError('Sessão expirada. Digite a senha novamente.');
+        return;
+      }
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setSaveError(data.error || 'Falha ao enviar o arquivo de vídeo.');
+        return;
+      }
+      const nextDraft = { ...draft, videoUrl: data.url };
+      setDraft(nextDraft);
+      await handleSaveConfig(nextDraft);
+    } catch {
+      setSaveError('Erro ao enviar o arquivo de vídeo.');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
   const handleSaveConfig = async (configToSave: PortfolioConfig = draft) => {
-    if (!isAdminUser) return;
+    if (!hasWorkspaceAccess) return;
     setSaving(true);
     setSaveMessage('');
     setSaveError('');
     try {
-      const saved = await savePortfolioToFirestore(configToSave, existingProjects);
-      setExistingProjects(saved.projects);
-      setDraft(saved);
-      onConfigSaved(saved);
-      setSaveMessage('Configurações salvas e publicadas no Firebase!');
+      let latestSaved = configToSave;
+
+      if (expressToken) {
+        const res = await fetch('/api/admin/config', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${expressToken}`,
+          },
+          body: JSON.stringify(configToSave),
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          latestSaved = (await res.json()) as PortfolioConfig;
+        } else if (res.status === 401) {
+          setExpressToken('');
+          sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+        }
+      }
+
+      if (isAdminUser) {
+        latestSaved = await savePortfolioToFirestore(latestSaved, existingProjects);
+        setExistingProjects(latestSaved.projects);
+      }
+
+      setDraft(latestSaved);
+      onConfigSaved(latestSaved);
+      setSaveMessage(
+        isAdminUser
+          ? 'Vídeo e configurações publicados no Firebase!'
+          : 'Vídeo e configurações salvos na vitrine!'
+      );
       window.setTimeout(() => setSaveMessage(''), 3000);
     } catch {
       setSaveError(
-        'Erro ao salvar no Firebase. Confira se os links começam com http:// ou https:// e se sua conta tem permissão.'
+        'Erro ao salvar configurações. Confira se o link começa com http:// ou https://.'
       );
     } finally {
       setSaving(false);
@@ -356,7 +507,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {user && (
+            {(user || expressToken) && (
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -378,11 +529,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         </div>
 
         {/* Auth Gate OR Admin Workspace */}
-        {!authReady ? (
+        {!authReady && !expressToken ? (
           <div className="flex flex-1 items-center justify-center p-10 text-xs text-zinc-400">
             Verificando sessão...
           </div>
-        ) : !user ? (
+        ) : !hasWorkspaceAccess && !user ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <form
               onSubmit={handlePasswordSignIn}
@@ -393,7 +544,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   Acesso Restrito
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Digite a senha para abrir, postar ou editar os projetos e configurar a vitrine.
+                  Digite a senha para inserir vídeo na miniatura flutuante, editar projetos e configurar a vitrine.
                 </p>
               </div>
 
@@ -422,9 +573,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
+                className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
               >
-                {authLoading ? 'Verificando...' : 'Entrar no Painel'}
+                {authLoading ? 'Verificando...' : 'Entrar com Senha'}
+              </button>
+
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={handleGoogleSignIn}
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white disabled:opacity-60"
+              >
+                Entrar com Google ({ADMIN_EMAIL})
               </button>
 
               <button
@@ -437,7 +597,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               </button>
             </form>
           </div>
-        ) : !isMatchingAdminEmail ? (
+        ) : !hasWorkspaceAccess && !isMatchingAdminEmail ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
@@ -459,7 +619,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               </button>
             </div>
           </div>
-        ) : !isAdminUser ? (
+        ) : !hasWorkspaceAccess && !isAdminUser ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
@@ -563,15 +723,28 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
               {activeTab === 'video' && (
                 <div className="space-y-6">
-                  {/* Video URL Selection */}
+                  {/* Video URL Selection + Upload */}
                   <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4">
-                    <div>
-                      <h3 className="font-display text-sm font-semibold text-white">
-                        Vídeo Central de Apresentação
-                      </h3>
-                      <p className="mt-0.5 text-xs text-zinc-400">
-                        Cole o link de um vídeo do YouTube, Vimeo ou arquivo MP4 direto (hospedado na web ou Firebase Storage).
-                      </p>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-display text-sm font-semibold text-white">
+                          Vídeo da Miniatura Flutuante (Lateral Direita)
+                        </h3>
+                        <p className="mt-0.5 text-xs text-zinc-400">
+                          Cole o link de um vídeo do YouTube, Vimeo ou MP4 direto, ou envie um vídeo do seu aparelho.
+                        </p>
+                      </div>
+
+                      {draft.videoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setDraft({ ...draft, videoUrl: '' })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/40"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          <span>Remover vídeo</span>
+                        </button>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -602,6 +775,34 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </div>
                     </div>
 
+                    {expressToken && (
+                      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500">
+                          {uploadingVideo ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <span>Enviando vídeo...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-3.5 w-3.5" />
+                              <span>Enviar MP4 / WebM do Aparelho</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime,video/x-m4v"
+                            disabled={uploadingVideo}
+                            onChange={handleVideoFileUpload}
+                            className="sr-only"
+                          />
+                        </label>
+                        <span className="text-[11px] text-zinc-400">
+                          Envie direto do celular ou computador (até 80 MB).
+                        </span>
+                      </div>
+                    )}
+
                     <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer pt-1">
                       <input
                         type="checkbox"
@@ -612,7 +813,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
                       />
                       <span>
-                        Exibir cópia pequena deste vídeo rolando nas laterais e na base
+                        Exibir vídeo também na miniatura flutuante lateral direita
                       </span>
                     </label>
                   </div>

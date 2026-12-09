@@ -8,7 +8,9 @@ import { FlashPresentationSection } from './components/FlashPresentationSection'
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { PollAndContactSection } from './components/PollAndContactSection';
 import { ProjectBookSection } from './components/ProjectBookSection';
+import { RightFloatingVideoWidget } from './components/RightFloatingVideoWidget';
 import { StoryAndReviewsFooter } from './components/StoryAndReviewsFooter';
+import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { CONTACT_EMAIL } from './data/projectBookData';
 import {
   DEFAULT_PORTFOLIO_CONFIG,
@@ -100,13 +102,32 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    import('./firebase')
-      .then(({ fetchPublicPortfolio }) => fetchPublicPortfolio())
-      .then((data) => {
-        if (active) {
-          setConfig(data);
-          writeCachedConfig(data);
+    const loadServerOverlay = async () => {
+      try {
+        const res = await fetch('/api/portfolio');
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          return (await res.json()) as Partial<PortfolioConfig>;
         }
+      } catch {
+        // Static hosting without Express backend
+      }
+      return null;
+    };
+
+    Promise.all([
+      import('./firebase').then(({ fetchPublicPortfolio }) => fetchPublicPortfolio()),
+      loadServerOverlay(),
+    ])
+      .then(([data, serverData]) => {
+        if (!active) return;
+        const merged: PortfolioConfig = {
+          ...data,
+          videoUrl: data.videoUrl || serverData?.videoUrl || '',
+          videoTitle: data.videoTitle || serverData?.videoTitle || data.videoTitle,
+        };
+        setConfig(merged);
+        writeCachedConfig(merged);
       })
       .catch(() => {
         // Keep cached/default content visible if network fails
@@ -136,11 +157,32 @@ export default function App() {
     setFlashOpenSignal((prev) => prev + 1);
   };
 
+  const handleExpandFloatingVideo = () => {
+    if (!config.videoUrl) {
+      openAdmin('video');
+      return;
+    }
+    setExpandedProject({
+      id: 'floating-presentation-video',
+      title: config.videoTitle || 'Vídeo de Apresentação',
+      url: config.videoUrl,
+      side: 'both',
+      category: 'Vídeo',
+      description: config.topDescription || 'Apresentação dos Projetos',
+      thumbnailUrl: config.videoPoster,
+      previewMode: 'live',
+      visible: true,
+      order: 0,
+    });
+  };
+
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
+        <TopDeploymentsBar />
+
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-3 sm:px-6 pt-4 pb-10">
           <MiniProjectMarquee
             projects={config.projects}
@@ -221,6 +263,13 @@ export default function App() {
             </div>
           </div>
         </footer>
+
+        <RightFloatingVideoWidget
+          config={config}
+          hidden={Boolean(expandedProject) || adminOpen}
+          onInsertVideo={() => openAdmin('video')}
+          onExpandVideo={handleExpandFloatingVideo}
+        />
 
         <ClientChatWidget
           projects={config.projects}
