@@ -6,9 +6,9 @@ import { ClientChatWidget } from './components/ClientChatWidget';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FlashPresentationSection } from './components/FlashPresentationSection';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
+import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { PollAndContactSection } from './components/PollAndContactSection';
 import { ProjectBookSection } from './components/ProjectBookSection';
-import { RightFloatingVideoWidget } from './components/RightFloatingVideoWidget';
 import { StoryAndReviewsFooter } from './components/StoryAndReviewsFooter';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { CONTACT_EMAIL } from './data/projectBookData';
@@ -157,25 +157,6 @@ export default function App() {
     setFlashOpenSignal((prev) => prev + 1);
   };
 
-  const handleExpandFloatingVideo = () => {
-    if (!config.videoUrl) {
-      openAdmin('video');
-      return;
-    }
-    setExpandedProject({
-      id: 'floating-presentation-video',
-      title: config.videoTitle || 'Vídeo de Apresentação',
-      url: config.videoUrl,
-      side: 'both',
-      category: 'Vídeo',
-      description: config.topDescription || 'Apresentação dos Projetos',
-      thumbnailUrl: config.videoPoster,
-      previewMode: 'live',
-      visible: true,
-      order: 0,
-    });
-  };
-
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
   return (
@@ -191,6 +172,8 @@ export default function App() {
             onExpandProject={setExpandedProject}
             onOpenFlash={handleOpenFlash}
           />
+
+          <MonetizeTickerBar />
 
           <CenterPresentation
             config={config}
@@ -263,13 +246,6 @@ export default function App() {
             </div>
           </div>
         </footer>
-
-        <RightFloatingVideoWidget
-          config={config}
-          hidden={Boolean(expandedProject) || adminOpen}
-          onInsertVideo={() => openAdmin('video')}
-          onExpandVideo={handleExpandFloatingVideo}
-        />
 
         <ClientChatWidget
           projects={config.projects}
