@@ -77,7 +77,7 @@ export async function savePortfolioToFirestore(
     topKicker: nextConfig.topKicker.trim().slice(0, 60),
     topTitle: (nextConfig.topTitle.trim() || 'Meus Projetos').slice(0, 120),
     topDescription: nextConfig.topDescription.trim().slice(0, 600),
-    videoUrl: sanitizeHttpUrl(nextConfig.videoUrl, false),
+    videoUrl: sanitizeHttpUrl(nextConfig.videoUrl, false, true),
     videoPoster:
       sanitizeHttpUrl(nextConfig.videoPoster, true) || DEFAULT_PORTFOLIO_CONFIG.videoPoster,
     videoTitle: nextConfig.videoTitle.trim().slice(0, 120),

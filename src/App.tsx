@@ -115,23 +115,22 @@ export default function App() {
       return null;
     };
 
-    Promise.all([
+    Promise.allSettled([
       import('./firebase').then(({ fetchPublicPortfolio }) => fetchPublicPortfolio()),
       loadServerOverlay(),
-    ])
-      .then(([data, serverData]) => {
-        if (!active) return;
-        const merged: PortfolioConfig = {
-          ...data,
-          videoUrl: data.videoUrl || serverData?.videoUrl || '',
-          videoTitle: data.videoTitle || serverData?.videoTitle || data.videoTitle,
-        };
-        setConfig(merged);
-        writeCachedConfig(merged);
-      })
-      .catch(() => {
-        // Keep cached/default content visible if network fails
-      });
+    ]).then(([remoteRes, serverRes]) => {
+      if (!active) return;
+      const data =
+        remoteRes.status === 'fulfilled' ? remoteRes.value : DEFAULT_PORTFOLIO_CONFIG;
+      const serverData = serverRes.status === 'fulfilled' ? serverRes.value : null;
+      const merged: PortfolioConfig = {
+        ...data,
+        videoUrl: data.videoUrl || serverData?.videoUrl || '',
+        videoTitle: data.videoTitle || serverData?.videoTitle || data.videoTitle,
+      };
+      setConfig(merged);
+      writeCachedConfig(merged);
+    });
     const preloadTimer = window.setTimeout(() => {
       void import('./components/ProjectLightboxModal');
     }, 120);
@@ -179,6 +178,7 @@ export default function App() {
             config={config}
             viewerPaused={Boolean(expandedProject)}
             onOpenAdminProjects={() => openAdmin('projects')}
+            onOpenAdminVideo={() => openAdmin('video')}
             onExpandProject={setExpandedProject}
             onOpenFlash={handleOpenFlash}
           />

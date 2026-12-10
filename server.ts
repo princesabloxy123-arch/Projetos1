@@ -28,7 +28,84 @@ const ALLOWED_VIDEO_MIMES: Record<string, string> = {
   'video/webm': '.webm',
   'video/quicktime': '.mov',
   'video/x-m4v': '.m4v',
+  'video/3gpp': '.3gp',
+  'video/3gpp2': '.3gp',
+  'video/x-matroska': '.mkv',
+  'video/ogg': '.ogv',
 };
+
+const ALLOWED_VIDEO_EXTENSIONS = new Set([
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.m4v',
+  '.3gp',
+  '.mkv',
+  '.ogv',
+]);
+
+const MAX_VIDEO_BYTES = 85 * 1024 * 1024;
+
+interface ChunkUploadSession {
+  tempPath: string;
+  ext: string;
+  totalChunks: number;
+  receivedChunks: number;
+  totalBytes: number;
+  expiresAt: number;
+}
+
+const chunkUploadSessions = new Map<string, ChunkUploadSession>();
+
+function resolveVideoExtension(rawMimeType: unknown, rawFileName?: unknown): string | null {
+  const mime = typeof rawMimeType === 'string'
+    ? rawMimeType.split(';')[0].trim().toLowerCase()
+    : '';
+  if (mime && ALLOWED_VIDEO_MIMES[mime]) {
+    return ALLOWED_VIDEO_MIMES[mime];
+  }
+  const fileExt = typeof rawFileName === 'string'
+    ? path.extname(rawFileName.trim()).toLowerCase()
+    : '';
+  if (fileExt && ALLOWED_VIDEO_EXTENSIONS.has(fileExt)) {
+    return fileExt;
+  }
+  if (mime.startsWith('video/')) {
+    return '.mp4';
+  }
+  return null;
+}
+
+function cleanupOldUploadedVideo(targetPath: string): void {
+  const current = readPortfolio();
+  if (current.videoUrl.startsWith('/uploads/')) {
+    const oldName = path.basename(current.videoUrl);
+    const oldPath = path.resolve(UPLOADS_DIR, oldName);
+    if (oldPath.startsWith(UPLOADS_DIR + path.sep) && oldPath !== targetPath && fs.existsSync(oldPath)) {
+      try {
+        fs.unlinkSync(oldPath);
+      } catch {
+        // ignore cleanup failure
+      }
+    }
+  }
+}
+
+function pruneExpiredUploadSessions(): void {
+  const now = Date.now();
+  for (const [id, session] of chunkUploadSessions.entries()) {
+    if (session.expiresAt <= now) {
+      chunkUploadSessions.delete(id);
+      try {
+        if (fs.existsSync(session.tempPath)) {
+          fs.unlinkSync(session.tempPath);
+        }
+      } catch {
+        // ignore cleanup failure
+      }
+    }
+  }
+}
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -58,17 +135,46 @@ interface StoredAuth {
   updatedAt: string;
 }
 
+function findNewestUploadedVideo(): string {
+  try {
+    const entries = fs.readdirSync(UPLOADS_DIR)
+      .filter((name) => !name.endsWith('.part') && ALLOWED_VIDEO_EXTENSIONS.has(path.extname(name).toLowerCase()))
+      .map((name) => {
+        const full = path.join(UPLOADS_DIR, name);
+        const stat = fs.statSync(full);
+        return { name, size: stat.size, mtimeMs: stat.mtimeMs };
+      })
+      .filter((item) => item.size > 0)
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    return entries.length > 0 ? `/uploads/${entries[0].name}` : '';
+  } catch {
+    return '';
+  }
+}
+
 function readPortfolio(): PortfolioConfig {
   try {
     if (!fs.existsSync(PORTFOLIO_FILE)) {
-      fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf8');
-      return DEFAULT_CONFIG;
+      const initialVideo = findNewestUploadedVideo();
+      const initial = { ...DEFAULT_CONFIG, videoUrl: initialVideo };
+      fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(initial, null, 2), 'utf8');
+      return initial;
     }
     const raw = fs.readFileSync(PORTFOLIO_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<PortfolioConfig>;
+    let resolvedVideoUrl = typeof parsed.videoUrl === 'string' ? parsed.videoUrl : DEFAULT_CONFIG.videoUrl;
+    if (resolvedVideoUrl.startsWith('/uploads/')) {
+      const filePath = path.resolve(UPLOADS_DIR, path.basename(resolvedVideoUrl));
+      if (!filePath.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(filePath)) {
+        resolvedVideoUrl = findNewestUploadedVideo();
+      }
+    } else if (!resolvedVideoUrl) {
+      resolvedVideoUrl = findNewestUploadedVideo();
+    }
     return {
       ...DEFAULT_CONFIG,
       ...parsed,
+      videoUrl: resolvedVideoUrl,
       projects: Array.isArray(parsed.projects) ? parsed.projects : DEFAULT_CONFIG.projects,
     };
   } catch {
@@ -321,15 +427,145 @@ async function startServer() {
   });
 
   app.post(
+    '/api/admin/upload-video/init',
+    requireAdmin,
+    express.json({ limit: '16kb' }),
+    (req: Request, res: Response) => {
+      pruneExpiredUploadSessions();
+      const totalSize = Number(req.body?.totalSize);
+      const totalChunks = Number(req.body?.totalChunks);
+      const ext = resolveVideoExtension(req.body?.mimeType, req.body?.fileName);
+
+      if (!ext) {
+        res.status(400).json({ error: 'Formato de vídeo não suportado. Envie MP4, WebM ou MOV.' });
+        return;
+      }
+      if (!Number.isFinite(totalSize) || totalSize <= 0 || totalSize > MAX_VIDEO_BYTES) {
+        res.status(400).json({ error: 'O vídeo deve ter entre 1 KB e 80 MB.' });
+        return;
+      }
+      if (!Number.isInteger(totalChunks) || totalChunks < 1 || totalChunks > 40) {
+        res.status(400).json({ error: 'Quantidade de partes inválida para envio do vídeo.' });
+        return;
+      }
+
+      const uploadId = crypto.randomBytes(12).toString('hex');
+      const tempPath = path.resolve(UPLOADS_DIR, `tmp-${uploadId}.part`);
+      if (!tempPath.startsWith(UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ error: 'Caminho de upload inválido.' });
+        return;
+      }
+
+      fs.writeFileSync(tempPath, Buffer.alloc(0));
+      chunkUploadSessions.set(uploadId, {
+        tempPath,
+        ext,
+        totalChunks,
+        receivedChunks: 0,
+        totalBytes: 0,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      });
+
+      res.json({ uploadId });
+    }
+  );
+
+  app.post(
+    '/api/admin/upload-video/chunk/:uploadId/:index',
+    requireAdmin,
+    express.raw({
+      type: () => true,
+      limit: '12mb',
+    }),
+    (req: Request, res: Response) => {
+      const { uploadId, index } = req.params;
+      if (!/^[a-f0-9]{24}$/.test(uploadId)) {
+        res.status(400).json({ error: 'Identificador de envio inválido.' });
+        return;
+      }
+      const session = chunkUploadSessions.get(uploadId);
+      if (!session) {
+        res.status(404).json({ error: 'Sessão de envio expirada. Tente enviar novamente.' });
+        return;
+      }
+
+      const chunkIdx = Number(index);
+      if (!Number.isInteger(chunkIdx) || chunkIdx !== session.receivedChunks || chunkIdx >= session.totalChunks) {
+        res.status(400).json({ error: 'Parte do vídeo fora de ordem.' });
+        return;
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(400).json({ error: 'Parte do vídeo vazia.' });
+        return;
+      }
+      if (session.totalBytes + req.body.length > MAX_VIDEO_BYTES) {
+        chunkUploadSessions.delete(uploadId);
+        try {
+          fs.unlinkSync(session.tempPath);
+        } catch {
+          // ignore
+        }
+        res.status(413).json({ error: 'O vídeo ultrapassa o limite máximo de 80 MB.' });
+        return;
+      }
+
+      fs.appendFileSync(session.tempPath, req.body);
+      session.receivedChunks += 1;
+      session.totalBytes += req.body.length;
+      session.expiresAt = Date.now() + 10 * 60 * 1000;
+
+      res.json({ receivedIndex: chunkIdx });
+    }
+  );
+
+  app.post('/api/admin/upload-video/complete/:uploadId', requireAdmin, (req: Request, res: Response) => {
+    const { uploadId } = req.params;
+    if (!/^[a-f0-9]{24}$/.test(uploadId)) {
+      res.status(400).json({ error: 'Identificador de envio inválido.' });
+      return;
+    }
+    const session = chunkUploadSessions.get(uploadId);
+    if (!session) {
+      res.status(404).json({ error: 'Sessão de envio expirada. Tente enviar novamente.' });
+      return;
+    }
+    if (session.receivedChunks !== session.totalChunks || session.totalBytes === 0) {
+      res.status(400).json({ error: 'O envio do vídeo ficou incompleto.' });
+      return;
+    }
+
+    const fileName = `apresentacao-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${session.ext}`;
+    const targetPath = path.resolve(UPLOADS_DIR, fileName);
+    if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+      res.status(400).json({ error: 'Caminho de arquivo inválido.' });
+      return;
+    }
+
+    fs.renameSync(session.tempPath, targetPath);
+    chunkUploadSessions.delete(uploadId);
+
+    const publicUrl = `/uploads/${fileName}`;
+    const current = readPortfolio();
+    const updatedConfig: PortfolioConfig = {
+      ...current,
+      videoUrl: publicUrl,
+      mirrorVideoOnSides: true,
+    };
+    writePortfolio(updatedConfig);
+    cleanupOldUploadedVideo(targetPath);
+
+    res.json({ url: publicUrl, config: updatedConfig });
+  });
+
+  app.post(
     '/api/admin/upload-video',
     requireAdmin,
     express.raw({
-      type: ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'],
-      limit: '80mb',
+      type: () => true,
+      limit: '30mb',
     }),
     (req: Request, res: Response) => {
-      const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-      const ext = ALLOWED_VIDEO_MIMES[contentType];
+      const ext = resolveVideoExtension(req.headers['content-type'], req.headers['x-file-name']);
       if (!ext) {
         res.status(400).json({ error: 'Formato de vídeo não suportado. Envie MP4, WebM ou MOV.' });
         return;
@@ -348,24 +584,35 @@ async function startServer() {
 
       fs.writeFileSync(targetPath, req.body);
 
-      // Clean up older uploaded presentation video if it exists inside uploads/
-      const current = readPortfolio();
-      if (current.videoUrl.startsWith('/uploads/')) {
-        const oldName = path.basename(current.videoUrl);
-        const oldPath = path.resolve(UPLOADS_DIR, oldName);
-        if (oldPath.startsWith(UPLOADS_DIR + path.sep) && oldPath !== targetPath && fs.existsSync(oldPath)) {
-          try {
-            fs.unlinkSync(oldPath);
-          } catch {
-            // ignore cleanup failure
-          }
-        }
-      }
-
       const publicUrl = `/uploads/${fileName}`;
-      res.json({ url: publicUrl });
+      const current = readPortfolio();
+      const updatedConfig: PortfolioConfig = {
+        ...current,
+        videoUrl: publicUrl,
+        mirrorVideoOnSides: true,
+      };
+      writePortfolio(updatedConfig);
+      cleanupOldUploadedVideo(targetPath);
+
+      res.json({ url: publicUrl, config: updatedConfig });
     }
   );
+
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    const type =
+      typeof err === 'object' && err !== null && 'type' in err
+        ? String((err as { type?: unknown }).type)
+        : '';
+    if (status === 413 || type === 'entity.too.large') {
+      res.status(413).json({ error: 'Arquivo muito grande para envio direto. Limite máximo de 80 MB.' });
+      return;
+    }
+    res.status(status).json({ error: 'Erro interno ao processar requisição no servidor.' });
+  });
 
   if (!IS_PROD) {
     const vite = await createViteServer({

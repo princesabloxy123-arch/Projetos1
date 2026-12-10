@@ -6,18 +6,21 @@ import {
   ChevronRight,
   Copy,
   Film,
+  Maximize2,
   MessageCircle,
   Plus,
+  Upload,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
-import { buildWhatsappHref } from '../utils/video';
+import { buildWhatsappHref, parseVideoSource } from '../utils/video';
 import { VercelPreviewCard } from './VercelPreviewCard';
 
 interface CenterPresentationProps {
   config: PortfolioConfig;
   viewerPaused?: boolean;
   onOpenAdminProjects: () => void;
+  onOpenAdminVideo: () => void;
   onExpandProject: (project: ProjectItem) => void;
   onOpenFlash?: (project: ProjectItem) => void;
 }
@@ -26,6 +29,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
   viewerPaused = false,
   onOpenAdminProjects,
+  onOpenAdminVideo,
   onExpandProject,
   onOpenFlash,
 }) => {
@@ -43,6 +47,13 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   });
 
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
+  const parsedVideo = useMemo(() => parseVideoSource(config.videoUrl), [config.videoUrl]);
+  const hasVideo = parsedVideo.kind !== 'none';
+  const [posterFailed, setPosterFailed] = useState(false);
+
+  useEffect(() => {
+    setPosterFailed(false);
+  }, [config.videoPoster]);
 
   const visibleProjects = useMemo(
     () =>
@@ -154,21 +165,130 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
       id="apresentacao"
       className="flex flex-col gap-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-7"
     >
-      {/* Top Heading: Apresentação, Meus Projetos & Raimundo Netto */}
-      <div className="space-y-2 text-center">
-        {config.topKicker && (
-          <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
-            {config.topKicker}
-          </p>
-        )}
-        <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
-          {config.topTitle}
-        </h1>
-        {config.topDescription && (
-          <p className="mx-auto max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
-            {config.topDescription}
-          </p>
-        )}
+      {/* Split Header: Heading Left + Video / Upload Tab Right */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+        {/* Left: Apresentação, Meus Projetos & Raimundo Netto */}
+        <div className="space-y-2 text-left lg:col-span-7">
+          {config.topKicker && (
+            <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
+              {config.topKicker}
+            </p>
+          )}
+          <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
+            {config.topTitle}
+          </h1>
+          {config.topDescription && (
+            <p className="max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
+              {config.topDescription}
+            </p>
+          )}
+        </div>
+
+        {/* Right: Video Showcase & Post Video Tab */}
+        <div className="lg:col-span-5">
+          <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-xl">
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-800/90 bg-zinc-900/80 px-3.5 py-2">
+              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-zinc-100">
+                <Film className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">
+                  {config.videoTitle || 'Vídeo de Apresentação'}
+                </span>
+              </span>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {hasVideo && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onExpandProject({
+                        id: '__center-presentation-video',
+                        title: config.videoTitle || 'Vídeo de Apresentação',
+                        url: config.videoUrl,
+                        side: 'right',
+                        category: 'Vídeo',
+                        description: config.topDescription || '',
+                        thumbnailUrl: config.videoPoster,
+                        previewMode: 'live',
+                        visible: true,
+                        order: 0,
+                      })
+                    }
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-zinc-200 transition-colors hover:border-emerald-500/50 hover:text-white"
+                    title="Ampliar vídeo"
+                    aria-label="Ampliar vídeo"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenAdminVideo}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white whitespace-nowrap"
+                >
+                  <Upload className="h-3 w-3 shrink-0" />
+                  <span>{hasVideo ? 'Trocar vídeo' : 'Postar vídeo'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
+              {hasVideo ? (
+                parsedVideo.kind === 'direct' ? (
+                  <video
+                    key={parsedVideo.src}
+                    src={parsedVideo.src}
+                    controls
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    className="h-full w-full bg-black object-contain"
+                  />
+                ) : (
+                  <iframe
+                    src={parsedVideo.src}
+                    title={config.videoTitle || 'Vídeo de apresentação'}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                )
+              ) : (
+                <>
+                  {!posterFailed && config.videoPoster ? (
+                    <img
+                      src={config.videoPoster}
+                      alt={config.videoTitle || 'Espaço reservado para vídeo de apresentação'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setPosterFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900">
+                      <Film className="h-10 w-10 text-emerald-400/60" />
+                    </div>
+                  )}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-4 text-center">
+                    <button
+                      type="button"
+                      onClick={onOpenAdminVideo}
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xl transition-colors hover:bg-emerald-500 whitespace-nowrap"
+                    >
+                      <Upload className="h-3.5 w-3.5 shrink-0" />
+                      <span>Postar meu vídeo aqui</span>
+                    </button>
+                    <p className="text-[11px] text-zinc-300">
+                      Envie do aparelho ou cole o link do vídeo
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Manual Pull Showcase in the Center */}

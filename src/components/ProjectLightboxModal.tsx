@@ -53,7 +53,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
   const isDirectVideoLink =
     parsedVideo.kind === 'youtube' ||
     parsedVideo.kind === 'vimeo' ||
-    /\.(mp4|webm|mov|m4v)(\?|$)/i.test(safeUrl);
+    /\.(mp4|webm|mov|m4v|3gp|mkv|ogv)(\?|$)/i.test(safeUrl);
 
   return (
     <div

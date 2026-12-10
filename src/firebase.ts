@@ -109,11 +109,18 @@ async function testConnection() {
 }
 void testConnection();
 
-export function sanitizeHttpUrl(raw: string, allowAssets = false): string {
+export function sanitizeHttpUrl(
+  raw: string,
+  allowAssets = false,
+  allowUploads = false
+): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
   if (allowAssets && trimmed.startsWith('/src/assets/')) {
     return trimmed;
+  }
+  if (allowUploads && trimmed.startsWith('/uploads/')) {
+    return trimmed.slice(0, 500);
   }
   try {
     const parsed = new URL(trimmed);

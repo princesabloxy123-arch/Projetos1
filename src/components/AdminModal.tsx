@@ -87,6 +87,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const [saving, setSaving] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [saveMessage, setSaveMessage] = useState('');
   const [saveError, setSaveError] = useState('');
 
@@ -332,41 +333,150 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }
   };
 
+  const parseJsonSafe = async <T,>(res: Response): Promise<T | null> => {
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      return null;
+    }
+    try {
+      return (await res.json()) as T;
+    } catch {
+      return null;
+    }
+  };
+
   const handleVideoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !expressToken) return;
+    if (!file) return;
+
+    if (!expressToken) {
+      setSaveError('Para enviar um arquivo de vídeo do aparelho, bloqueie o painel e entre usando sua senha.');
+      return;
+    }
+
+    if (file.size === 0) {
+      setSaveError('O arquivo selecionado está vazio.');
+      return;
+    }
+
+    if (file.size > 80 * 1024 * 1024) {
+      setSaveError('O vídeo deve ter no máximo 80 MB.');
+      return;
+    }
 
     setUploadingVideo(true);
+    setUploadProgress(0);
     setSaveError('');
     setSaveMessage('');
+
     try {
-      const res = await fetch('/api/admin/upload-video', {
+      const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB chunks (below Cloud Run 32 MB proxy cap)
+      const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+
+      const initRes = await fetch('/api/admin/upload-video/init', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${expressToken}`,
-          'Content-Type': file.type || 'video/mp4',
+          'Content-Type': 'application/json',
         },
-        body: file,
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type,
+          totalSize: file.size,
+          totalChunks,
+        }),
       });
-      if (res.status === 401) {
+
+      if (initRes.status === 401) {
         setExpressToken('');
         sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
         setSaveError('Sessão expirada. Digite a senha novamente.');
         return;
       }
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        setSaveError(data.error || 'Falha ao enviar o arquivo de vídeo.');
+
+      const initData = await parseJsonSafe<{ uploadId?: string; error?: string }>(initRes);
+      if (!initData) {
+        setSaveError(
+          'O servidor não aceitou envio direto neste endereço. Cole o link do vídeo (YouTube, Vimeo ou MP4) no campo URL acima.'
+        );
         return;
       }
-      const nextDraft = { ...draft, videoUrl: data.url };
+      if (!initRes.ok || !initData.uploadId) {
+        setSaveError(initData.error || 'Não foi possível iniciar o envio do vídeo.');
+        return;
+      }
+
+      const { uploadId } = initData;
+
+      for (let i = 0; i < totalChunks; i += 1) {
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(file.size, start + CHUNK_SIZE);
+        const chunkBlob = file.slice(start, end);
+
+        const chunkRes = await fetch(
+          `/api/admin/upload-video/chunk/${encodeURIComponent(uploadId)}/${i}`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${expressToken}`,
+              'Content-Type': 'application/octet-stream',
+            },
+            body: chunkBlob,
+          }
+        );
+
+        if (chunkRes.status === 401) {
+          setExpressToken('');
+          sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+          setSaveError('Sessão expirada durante o envio. Digite a senha novamente.');
+          return;
+        }
+
+        const chunkData = await parseJsonSafe<{ receivedIndex?: number; error?: string }>(chunkRes);
+        if (!chunkRes.ok || !chunkData) {
+          setSaveError(chunkData?.error || 'Falha ao enviar uma parte do vídeo. Tente novamente.');
+          return;
+        }
+
+        setUploadProgress(Math.round(((i + 1) / totalChunks) * 100));
+      }
+
+      const completeRes = await fetch(
+        `/api/admin/upload-video/complete/${encodeURIComponent(uploadId)}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${expressToken}`,
+          },
+        }
+      );
+
+      const completeData = await parseJsonSafe<{
+        url?: string;
+        config?: PortfolioConfig;
+        error?: string;
+      }>(completeRes);
+      if (!completeRes.ok || !completeData?.url) {
+        setSaveError(completeData?.error || 'Falha ao finalizar o envio do arquivo de vídeo.');
+        return;
+      }
+
+      const nextDraft: PortfolioConfig = {
+        ...draft,
+        ...(completeData.config || {}),
+        videoUrl: completeData.url,
+        mirrorVideoOnSides: true,
+        projects: draft.projects.length > 0 ? draft.projects : (completeData.config?.projects || []),
+      };
       setDraft(nextDraft);
+      onConfigSaved(nextDraft);
       await handleSaveConfig(nextDraft);
     } catch {
-      setSaveError('Erro ao enviar o arquivo de vídeo.');
+      setSaveError('Erro de conexão ao enviar o arquivo de vídeo. Tente novamente.');
     } finally {
       setUploadingVideo(false);
+      setUploadProgress(null);
     }
   };
 
@@ -543,7 +653,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   Acesso Restrito
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Digite a senha para inserir vídeo na miniatura flutuante, editar projetos e configurar a vitrine.
+                  Digite a senha para enviar vídeo de apresentação, editar projetos e configurar a vitrine.
                 </p>
               </div>
 
@@ -727,7 +837,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <h3 className="font-display text-sm font-semibold text-white">
-                          Vídeo da Miniatura Flutuante (Lateral Direita)
+                          Vídeo de Apresentação na Vitrine
                         </h3>
                         <p className="mt-0.5 text-xs text-zinc-400">
                           Cole o link de um vídeo do YouTube, Vimeo ou MP4 direto, ou envie um vídeo do seu aparelho.
@@ -774,23 +884,27 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </div>
                     </div>
 
-                    {expressToken && (
+                    {expressToken ? (
                       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
                         <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500">
                           {uploadingVideo ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              <span>Enviando vídeo...</span>
+                              <span>
+                                {uploadProgress !== null
+                                  ? `Enviando vídeo (${uploadProgress}%)...`
+                                  : 'Enviando vídeo...'}
+                              </span>
                             </>
                           ) : (
                             <>
                               <Upload className="h-3.5 w-3.5" />
-                              <span>Enviar MP4 / WebM do Aparelho</span>
+                              <span>Enviar MP4 / WebM / MOV do Aparelho</span>
                             </>
                           )}
                           <input
                             type="file"
-                            accept="video/mp4,video/webm,video/quicktime,video/x-m4v"
+                            accept="video/*,.mp4,.webm,.mov,.m4v,.3gp,.mkv"
                             disabled={uploadingVideo}
                             onChange={handleVideoFileUpload}
                             className="sr-only"
@@ -800,6 +914,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           Envie direto do celular ou computador (até 80 MB).
                         </span>
                       </div>
+                    ) : (
+                      <p className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-2.5 text-[11px] text-zinc-400">
+                        Para enviar um arquivo de vídeo do aparelho, bloqueie o painel e entre usando sua senha. Se preferir, cole o link do vídeo no campo URL acima.
+                      </p>
                     )}
 
                     <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer pt-1">
@@ -812,7 +930,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
                       />
                       <span>
-                        Exibir vídeo também na miniatura flutuante lateral direita
+                        Exibir vídeo de apresentação em destaque na vitrine
                       </span>
                     </label>
                   </div>
