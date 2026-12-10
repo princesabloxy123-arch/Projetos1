@@ -9,6 +9,7 @@ import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { PollAndContactSection } from './components/PollAndContactSection';
 import { ProjectBookSection } from './components/ProjectBookSection';
+import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
 import { StoryAndReviewsFooter } from './components/StoryAndReviewsFooter';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { CONTACT_EMAIL } from './data/projectBookData';
@@ -17,6 +18,7 @@ import {
   enrichAndMergeShowcaseProjects,
 } from './defaults';
 import type { PortfolioConfig, ProjectItem } from './types';
+import { trackAnalyticsEvent, trackPageViewOncePerSession } from './utils/analytics';
 import { buildWhatsappHref } from './utils/video';
 
 const AdminModal = lazy(() =>
@@ -145,6 +147,8 @@ export default function App() {
       void import('./components/ProjectLightboxModal');
     }, 120);
 
+    trackPageViewOncePerSession();
+
     return () => {
       active = false;
       window.clearTimeout(preloadTimer);
@@ -156,14 +160,21 @@ export default function App() {
     setAdminOpen(true);
   };
 
+  const handleExpandProject = (project: ProjectItem) => {
+    setExpandedProject(project);
+    void trackAnalyticsEvent('project_open', project.title || 'Projeto');
+  };
+
   const handleStartChatWithProject = (projectTitle: string) => {
     setChatProject(projectTitle);
     setChatOpenSignal((prev) => prev + 1);
+    void trackAnalyticsEvent('chat_open', projectTitle || 'Chat Rápido');
   };
 
   const handleOpenFlash = (project: ProjectItem) => {
     setFlashProjectId(project.id);
     setFlashOpenSignal((prev) => prev + 1);
+    void trackAnalyticsEvent('flash_cinema', project.title || 'Flash Cinema');
   };
 
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
@@ -172,13 +183,14 @@ export default function App() {
     <ErrorBoundary>
       <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
         <TopDeploymentsBar />
+        <PWAInstallBanner />
 
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-3 sm:px-6 pt-4 pb-10">
           <MiniProjectMarquee
             projects={config.projects}
             position="top"
             viewerPaused={Boolean(expandedProject)}
-            onExpandProject={setExpandedProject}
+            onExpandProject={handleExpandProject}
             onOpenFlash={handleOpenFlash}
           />
 
@@ -189,7 +201,7 @@ export default function App() {
             viewerPaused={Boolean(expandedProject)}
             onOpenAdminProjects={() => openAdmin('projects')}
             onOpenAdminVideo={() => openAdmin('video')}
-            onExpandProject={setExpandedProject}
+            onExpandProject={handleExpandProject}
             onOpenFlash={handleOpenFlash}
           />
 
@@ -197,7 +209,7 @@ export default function App() {
             projects={config.projects}
             position="bottom"
             viewerPaused={Boolean(expandedProject)}
-            onExpandProject={setExpandedProject}
+            onExpandProject={handleExpandProject}
             onOpenFlash={handleOpenFlash}
           />
 
@@ -206,13 +218,13 @@ export default function App() {
             selectedProjectId={flashProjectId}
             openSignal={flashOpenSignal}
             viewerPaused={Boolean(expandedProject)}
-            onExpandProject={setExpandedProject}
+            onExpandProject={handleExpandProject}
             onStartChatWithProject={handleStartChatWithProject}
           />
 
           <ProjectBookSection
             projects={config.projects}
-            onExpandProject={setExpandedProject}
+            onExpandProject={handleExpandProject}
             onStartChatWithProject={handleStartChatWithProject}
             onOpenFlash={handleOpenFlash}
           />
@@ -240,6 +252,7 @@ export default function App() {
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => void trackAnalyticsEvent('whatsapp_click', 'WhatsApp Rodapé')}
                 className="inline-flex items-center gap-1.5 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
@@ -286,6 +299,8 @@ export default function App() {
             />
           </Suspense>
         )}
+
+        <OfflineIndicator />
       </div>
     </ErrorBoundary>
   );

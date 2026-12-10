@@ -6,7 +6,12 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import type { PortfolioConfig, ProjectItem } from './src/types.ts';
+import type {
+  AnalyticsEventRecord,
+  AnalyticsEventType,
+  PortfolioConfig,
+  ProjectItem,
+} from './src/types.ts';
 
 dotenv.config();
 
@@ -20,6 +25,7 @@ const DATA_DIR = path.resolve(__dirname, 'data');
 const UPLOADS_DIR = path.resolve(__dirname, 'uploads');
 const PORTFOLIO_FILE = path.join(DATA_DIR, 'portfolio.json');
 const AUTH_FILE = path.join(DATA_DIR, 'admin-auth.json');
+const ANALYTICS_FILE = path.join(DATA_DIR, 'analytics.json');
 
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
@@ -187,6 +193,23 @@ function writePortfolio(config: PortfolioConfig): void {
   fs.writeFileSync(PORTFOLIO_FILE, JSON.stringify(config, null, 2), 'utf8');
 }
 
+function readAnalytics(): AnalyticsEventRecord[] {
+  try {
+    if (!fs.existsSync(ANALYTICS_FILE)) {
+      return [];
+    }
+    const raw = fs.readFileSync(ANALYTICS_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as AnalyticsEventRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAnalytics(events: AnalyticsEventRecord[]): void {
+  fs.writeFileSync(ANALYTICS_FILE, JSON.stringify(events.slice(0, 300), null, 2), 'utf8');
+}
+
 function readStoredAuth(): StoredAuth | null {
   try {
     if (!fs.existsSync(AUTH_FILE)) {
@@ -342,6 +365,78 @@ async function startServer() {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     const config = readPortfolio();
     res.json(config);
+  });
+
+  app.get('/api/analytics/geo', (req: Request, res: Response) => {
+    const readHeader = (name: string): string => {
+      const val = req.headers[name];
+      if (typeof val !== 'string') return '';
+      const trimmed = val.trim();
+      if (!trimmed || trimmed.toLowerCase() === 'unknown' || trimmed === '?') return '';
+      return trimmed.slice(0, 40);
+    };
+
+    const city =
+      readHeader('x-appengine-city') ||
+      readHeader('cf-ipcity') ||
+      readHeader('x-vercel-ip-city');
+    const region =
+      readHeader('x-appengine-region') ||
+      readHeader('x-vercel-ip-country-region');
+    const country =
+      readHeader('x-appengine-country') ||
+      readHeader('cf-ipcountry') ||
+      readHeader('x-vercel-ip-country');
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ city, region, country });
+  });
+
+  app.post('/api/analytics/event', express.json({ limit: '8kb' }), (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown>;
+    const allowedTypes = new Set<AnalyticsEventType>([
+      'page_view',
+      'project_open',
+      'whatsapp_click',
+      'video_play',
+      'flash_cinema',
+      'chat_open',
+    ]);
+    const rawType = typeof body?.eventType === 'string' ? body.eventType : '';
+    const eventType: AnalyticsEventType = allowedTypes.has(rawType as AnalyticsEventType)
+      ? (rawType as AnalyticsEventType)
+      : 'page_view';
+
+    const rawDevice = body?.deviceType;
+    const deviceType: 'Celular' | 'Tablet' | 'Computador' =
+      rawDevice === 'Celular' || rawDevice === 'Tablet' ? rawDevice : 'Computador';
+
+    const nowMs = Date.now();
+    const record: AnalyticsEventRecord = {
+      id: `srv-${nowMs}-${crypto.randomBytes(4).toString('hex')}`,
+      eventType,
+      targetTitle: sanitizeText(body?.targetTitle, 80, 'Vitrine Principal') || 'Vitrine Principal',
+      deviceType,
+      os: sanitizeText(body?.os, 30, 'Outro') || 'Outro',
+      browser: sanitizeText(body?.browser, 30, 'Outro') || 'Outro',
+      regionLabel: sanitizeText(body?.regionLabel, 80, ''),
+      createdAtLabel: new Date(nowMs).toLocaleString('pt-BR'),
+      createdAtMs: nowMs,
+    };
+
+    const existing = readAnalytics();
+    writeAnalytics([record, ...existing]);
+    res.status(201).json({ ok: true });
+  });
+
+  app.get('/api/admin/analytics', requireAdmin, (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ events: readAnalytics() });
+  });
+
+  app.delete('/api/admin/analytics', requireAdmin, (_req: Request, res: Response) => {
+    writeAnalytics([]);
+    res.json({ ok: true });
   });
 
   app.get('/api/admin/status', (_req: Request, res: Response) => {

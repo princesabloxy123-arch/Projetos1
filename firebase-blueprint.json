@@ -128,6 +128,42 @@
         "visible",
         "createdAt"
       ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Anonymous non-PII visitor page view or click analytics event (device type, OS, browser, coarse region, clicked target).",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "page_view",
+            "project_open",
+            "whatsapp_click",
+            "video_play",
+            "flash_cinema",
+            "chat_open"
+          ]
+        },
+        "targetTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Celular", "Tablet", "Computador"]
+        },
+        "os": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "browser": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "regionLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "eventType",
+        "targetTitle",
+        "deviceType",
+        "os",
+        "browser",
+        "regionLabel",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -150,6 +186,11 @@
     "/reviews/{reviewId}": {
       "schema": { "$ref": "#/entities/ProjectReview" },
       "description": "Stores public visitor reviews and comments from Brazilian states."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Stores anonymous visitor access and click analytics events (admin-only read/delete)."
     }
   }
 }
+

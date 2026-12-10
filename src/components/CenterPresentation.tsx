@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
+import { trackAnalyticsEvent } from '../utils/analytics';
 import { buildWhatsappHref, parseVideoSource } from '../utils/video';
 import { VercelPreviewCard } from './VercelPreviewCard';
 
@@ -73,6 +74,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     if (!video) return;
     video.currentTime = 0;
     setVideoEnded(false);
+    void trackAnalyticsEvent('video_play', config.videoTitle || 'Vídeo de Apresentação');
     void video.play().catch(() => {
       // Ignore play rejection if browser blocks programmatic play
     });
@@ -519,6 +521,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => void trackAnalyticsEvent('whatsapp_click', 'WhatsApp Principal')}
               className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 whitespace-nowrap shrink-0"
             >
               <MessageCircle className="h-4 w-4" />

@@ -9,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import {
+  Activity,
   ArrowDown,
   ArrowUp,
   Check,
@@ -21,29 +22,36 @@ import {
   LogOut,
   Mail,
   MessageCircle,
+  Monitor,
   Plus,
+  RefreshCw,
   Save,
+  Smartphone,
+  Terminal,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ADMIN_EMAIL } from '../defaults';
 import {
   auth,
+  clearAnalyticsEventsForAdmin,
   deleteContactMessageForAdmin,
   fetchAllProjectsForAdmin,
+  fetchAnalyticsEventsForAdmin,
   fetchContactMessagesForAdmin,
   savePortfolioToFirestore,
 } from '../firebaseAdmin';
 import type {
+  AnalyticsEventRecord,
   ContactMessageRecord,
   PortfolioConfig,
   ProjectItem,
   ProjectSide,
 } from '../types';
 
-export type AdminTab = 'video' | 'projects' | 'whatsapp' | 'messages';
+export type AdminTab = 'video' | 'projects' | 'whatsapp' | 'messages' | 'analytics';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -83,6 +91,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [draft, setDraft] = useState<PortfolioConfig>(config);
   const [existingProjects, setExistingProjects] = useState<ProjectItem[]>(config.projects);
   const [contactMessages, setContactMessages] = useState<ContactMessageRecord[]>([]);
+  const [analyticsEvents, setAnalyticsEvents] = useState<AnalyticsEventRecord[]>([]);
+  const [loadingAnalytics, setLoadingAnalytics] = useState(false);
+  const [clearingAnalytics, setClearingAnalytics] = useState(false);
   const [loadingAdminData, setLoadingAdminData] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -119,12 +130,60 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const isAdminUser = isMatchingAdminEmail && emailVerifiedFlag;
   const hasWorkspaceAccess = isAdminUser || Boolean(expressToken);
 
+  const loadAnalytics = useCallback(async () => {
+    if (!hasWorkspaceAccess) return;
+    setLoadingAnalytics(true);
+    try {
+      const [fsRes, srvRes] = await Promise.allSettled([
+        isAdminUser ? fetchAnalyticsEventsForAdmin() : Promise.resolve([] as AnalyticsEventRecord[]),
+        expressToken
+          ? fetch('/api/admin/analytics', {
+              cache: 'no-store',
+              headers: { Authorization: `Bearer ${expressToken}` },
+            }).then(async (res) => {
+              const ct = res.headers.get('content-type') || '';
+              if (res.ok && ct.includes('application/json')) {
+                const payload = (await res.json()) as { events?: AnalyticsEventRecord[] };
+                return Array.isArray(payload.events) ? payload.events : [];
+              }
+              return [] as AnalyticsEventRecord[];
+            })
+          : Promise.resolve([] as AnalyticsEventRecord[]),
+      ]);
+
+      const merged = [
+        ...(fsRes.status === 'fulfilled' ? fsRes.value : []),
+        ...(srvRes.status === 'fulfilled' ? srvRes.value : []),
+      ];
+
+      // Deduplicate identical events emitted simultaneously to both Firestore and Express
+      const seen = new Set<string>();
+      const unique = merged
+        .sort((a, b) => b.createdAtMs - a.createdAtMs)
+        .filter((ev) => {
+          const bucket = Math.round(ev.createdAtMs / 5000);
+          const sig = `${ev.eventType}|${ev.targetTitle}|${ev.deviceType}|${ev.os}|${ev.browser}|${bucket}`;
+          if (seen.has(sig)) return false;
+          seen.add(sig);
+          return true;
+        });
+
+      setAnalyticsEvents(unique);
+    } finally {
+      setLoadingAnalytics(false);
+    }
+  }, [hasWorkspaceAccess, isAdminUser, expressToken]);
+
   useEffect(() => {
     if (!isOpen) return;
     setDraft(config);
     setExistingProjects(config.projects);
     setSaveMessage('');
     setSaveError('');
+
+    if (hasWorkspaceAccess) {
+      void loadAnalytics();
+    }
 
     if (!isAdminUser) return;
 
@@ -153,7 +212,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     return () => {
       active = false;
     };
-  }, [config, isOpen, isAdminUser]);
+  }, [config, isOpen, isAdminUser, hasWorkspaceAccess, loadAnalytics]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -594,6 +653,70 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const sortedProjects = [...draft.projects].sort((a, b) => a.order - b.order);
 
+  const analyticsSummary = useMemo(() => {
+    let pageViews = 0;
+    let projectClicks = 0;
+    let whatsappClicks = 0;
+    let mobileCount = 0;
+    let desktopCount = 0;
+    const topTargets = new Map<string, number>();
+
+    for (const ev of analyticsEvents) {
+      if (ev.eventType === 'page_view') pageViews += 1;
+      if (ev.eventType === 'project_open' || ev.eventType === 'flash_cinema') {
+        projectClicks += 1;
+      }
+      if (ev.eventType === 'whatsapp_click') whatsappClicks += 1;
+      if (ev.deviceType === 'Celular' || ev.deviceType === 'Tablet') {
+        mobileCount += 1;
+      } else {
+        desktopCount += 1;
+      }
+      if (ev.eventType !== 'page_view') {
+        topTargets.set(ev.targetTitle, (topTargets.get(ev.targetTitle) || 0) + 1);
+      }
+    }
+
+    const ranking = [...topTargets.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+
+    return {
+      pageViews,
+      projectClicks,
+      whatsappClicks,
+      mobileCount,
+      desktopCount,
+      ranking,
+    };
+  }, [analyticsEvents]);
+
+  const handleClearAnalytics = async () => {
+    setClearingAnalytics(true);
+    try {
+      const firestoreIds = analyticsEvents
+        .filter((ev) => !ev.id.startsWith('srv-'))
+        .map((ev) => ev.id);
+
+      await Promise.allSettled([
+        isAdminUser && firestoreIds.length > 0
+          ? clearAnalyticsEventsForAdmin(firestoreIds)
+          : Promise.resolve(),
+        expressToken
+          ? fetch('/api/admin/analytics', {
+              method: 'DELETE',
+              headers: { Authorization: `Bearer ${expressToken}` },
+            })
+          : Promise.resolve(),
+      ]);
+      setAnalyticsEvents([]);
+    } catch {
+      setSaveError('Não foi possível limpar o histórico de acessos.');
+    } finally {
+      setClearingAnalytics(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
@@ -821,6 +944,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>Mensagens ({contactMessages.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('analytics');
+                  void loadAnalytics();
+                }}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'analytics'
+                    ? 'bg-zinc-800 text-white'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Acessos & Cliques ({analyticsEvents.length})</span>
               </button>
             </div>
 
@@ -1419,6 +1558,161 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       ))}
                     </div>
                   )}
+                </div>
+              )}
+
+              {activeTab === 'analytics' && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-sm font-semibold text-white">
+                        Terminal de Acessos e Cliques (Anônimo)
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-400">
+                        Mostra tipo de dispositivo, sistema, navegador, região aproximada e cliques nos projetos — sem câmera, sem nome pessoal e sem salvar endereço IP.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void loadAnalytics()}
+                        disabled={loadingAnalytics}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-600 hover:text-white disabled:opacity-60"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${loadingAnalytics ? 'animate-spin' : ''}`} />
+                        <span>Atualizar</span>
+                      </button>
+                      {analyticsEvents.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleClearAnalytics}
+                          disabled={clearingAnalytics}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-950/60 disabled:opacity-60"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{clearingAnalytics ? 'Limpando...' : 'Limpar'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Summary Cards */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-400">Visitas Registradas</p>
+                      <p className="mt-1 font-display text-xl font-bold text-white tabular-nums">
+                        {analyticsSummary.pageViews}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-400">Cliques em Projetos</p>
+                      <p className="mt-1 font-display text-xl font-bold text-emerald-400 tabular-nums">
+                        {analyticsSummary.projectClicks}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-400">Cliques no WhatsApp</p>
+                      <p className="mt-1 font-display text-xl font-bold text-sky-400 tabular-nums">
+                        {analyticsSummary.whatsappClicks}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-400">Celular / PC</p>
+                      <p className="mt-1 flex items-center gap-2 font-mono text-sm font-semibold text-zinc-100 tabular-nums">
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <Smartphone className="h-3.5 w-3.5" />
+                          {analyticsSummary.mobileCount}
+                        </span>
+                        <span className="text-zinc-600">/</span>
+                        <span className="inline-flex items-center gap-1 text-zinc-200">
+                          <Monitor className="h-3.5 w-3.5" />
+                          {analyticsSummary.desktopCount}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Top Clicked Targets */}
+                  {analyticsSummary.ranking.length > 0 && (
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-2.5">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                        <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Áreas e Projetos Mais Acessados</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {analyticsSummary.ranking.map(([label, count]) => (
+                          <div
+                            key={label}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-xs"
+                          >
+                            <span className="truncate text-zinc-200">{label}</span>
+                            <span className="font-mono font-semibold text-emerald-400 tabular-nums shrink-0">
+                              {count} {count === 1 ? 'clique' : 'cliques'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Terminal Activity Log */}
+                  <div className="overflow-hidden rounded-xl border border-zinc-800 bg-[#050507]">
+                    <div className="flex items-center justify-between border-b border-zinc-800/90 bg-zinc-900/90 px-4 py-2">
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
+                        <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>vitrine-analytics ~ acessos-anonimos</span>
+                      </div>
+                      <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
+                        {analyticsEvents.length} registros
+                      </span>
+                    </div>
+
+                    <div className="reviews-scrollbar max-h-[320px] overflow-y-auto p-3.5 font-mono text-[11px] leading-relaxed">
+                      {loadingAnalytics && analyticsEvents.length === 0 ? (
+                        <p className="text-zinc-500">Carregando registros de acesso...</p>
+                      ) : analyticsEvents.length === 0 ? (
+                        <p className="text-zinc-500">
+                          Nenhum acesso ou clique registrado ainda. Assim que visitantes navegarem pela vitrine, os eventos aparecerão aqui.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {analyticsEvents.map((ev) => {
+                            const actionText =
+                              ev.eventType === 'page_view'
+                                ? 'Entrou na vitrine'
+                                : ev.eventType === 'project_open'
+                                ? `Abriu projeto "${ev.targetTitle}"`
+                                : ev.eventType === 'whatsapp_click'
+                                ? `Clicou em ${ev.targetTitle}`
+                                : ev.eventType === 'video_play'
+                                ? `Reproduziu vídeo "${ev.targetTitle}"`
+                                : ev.eventType === 'flash_cinema'
+                                ? `Abriu Flash Cinema "${ev.targetTitle}"`
+                                : `Iniciou chat sobre "${ev.targetTitle}"`;
+
+                            return (
+                              <div
+                                key={ev.id}
+                                className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded px-2 py-1 hover:bg-zinc-900/70"
+                              >
+                                <span className="text-zinc-500 shrink-0">[{ev.createdAtLabel}]</span>
+                                <span className="text-emerald-400 shrink-0">
+                                  {ev.deviceType} ({ev.os} · {ev.browser})
+                                </span>
+                                {ev.regionLabel && (
+                                  <span className="text-sky-400 shrink-0">
+                                    · {ev.regionLabel}
+                                  </span>
+                                )}
+                                <span className="text-zinc-200">· {actionText}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

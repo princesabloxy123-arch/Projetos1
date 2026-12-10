@@ -22,6 +22,7 @@ import {
   OFFICIAL_SHOWCASE_PROJECTS,
 } from './defaults';
 import type {
+  AnalyticsEventInput,
   ContactMessageInput,
   PollCounts,
   PollOptionKey,
@@ -380,3 +381,39 @@ export async function submitContactMessage(input: ContactMessageInput): Promise<
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
+
+const VALID_ANALYTICS_EVENTS = new Set([
+  'page_view',
+  'project_open',
+  'whatsapp_click',
+  'video_play',
+  'flash_cinema',
+  'chat_open',
+]);
+
+export async function submitAnalyticsEvent(input: AnalyticsEventInput): Promise<void> {
+  const id = makeSafeId('evt');
+  const path = `analyticsEvents/${id}`;
+  const eventType = VALID_ANALYTICS_EVENTS.has(input.eventType) ? input.eventType : 'page_view';
+  const deviceType =
+    input.deviceType === 'Celular' || input.deviceType === 'Tablet'
+      ? input.deviceType
+      : 'Computador';
+
+  const payload = {
+    eventType,
+    targetTitle: (input.targetTitle.trim() || 'Vitrine Principal').slice(0, 80),
+    deviceType,
+    os: (input.os.trim() || 'Outro').slice(0, 30),
+    browser: (input.browser.trim() || 'Outro').slice(0, 30),
+    regionLabel: input.regionLabel.trim().slice(0, 80),
+    createdAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'analyticsEvents', id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+

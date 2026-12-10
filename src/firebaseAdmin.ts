@@ -21,7 +21,13 @@ import {
   sanitizeHttpUrl,
   setActiveAuthUser,
 } from './firebase';
-import type { ContactMessageRecord, PortfolioConfig, ProjectItem } from './types';
+import type {
+  AnalyticsEventRecord,
+  AnalyticsEventType,
+  ContactMessageRecord,
+  PortfolioConfig,
+  ProjectItem,
+} from './types';
 
 export const auth = getAuth(app);
 
@@ -219,3 +225,63 @@ export async function deleteContactMessageForAdmin(id: string): Promise<void> {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
+
+export async function fetchAnalyticsEventsForAdmin(): Promise<AnalyticsEventRecord[]> {
+  const path = 'analyticsEvents';
+  try {
+    const snap = await getDocs(query(collection(db, path), limit(150)));
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        const ts = data.createdAt as Timestamp | undefined;
+        const ms = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : 0;
+        const label =
+          ts && typeof ts.toDate === 'function'
+            ? ts.toDate().toLocaleString('pt-BR')
+            : 'Recente';
+        const rawType = typeof data.eventType === 'string' ? data.eventType : 'page_view';
+        const eventType: AnalyticsEventType =
+          rawType === 'project_open' ||
+          rawType === 'whatsapp_click' ||
+          rawType === 'video_play' ||
+          rawType === 'flash_cinema' ||
+          rawType === 'chat_open'
+            ? rawType
+            : 'page_view';
+        const deviceType =
+          data.deviceType === 'Celular' || data.deviceType === 'Tablet'
+            ? data.deviceType
+            : 'Computador';
+
+        return {
+          id: d.id,
+          eventType,
+          targetTitle: typeof data.targetTitle === 'string' ? data.targetTitle : 'Vitrine Principal',
+          deviceType,
+          os: typeof data.os === 'string' ? data.os : 'Outro',
+          browser: typeof data.browser === 'string' ? data.browser : 'Outro',
+          regionLabel: typeof data.regionLabel === 'string' ? data.regionLabel : '',
+          createdAtLabel: label,
+          createdAtMs: ms,
+        } satisfies AnalyticsEventRecord;
+      })
+      .sort((a, b) => b.createdAtMs - a.createdAtMs);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function clearAnalyticsEventsForAdmin(ids: string[]): Promise<void> {
+  const path = 'analyticsEvents';
+  if (ids.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(0, 150)) {
+      batch.delete(doc(db, 'analyticsEvents', id));
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

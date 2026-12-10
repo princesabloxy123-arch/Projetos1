@@ -72,3 +72,27 @@ export interface ContactMessageRecord extends ContactMessageInput {
   id: string;
   createdAtLabel: string;
 }
+
+export type AnalyticsEventType =
+  | 'page_view'
+  | 'project_open'
+  | 'whatsapp_click'
+  | 'video_play'
+  | 'flash_cinema'
+  | 'chat_open';
+
+export interface AnalyticsEventInput {
+  eventType: AnalyticsEventType;
+  targetTitle: string;
+  deviceType: 'Celular' | 'Tablet' | 'Computador';
+  os: string;
+  browser: string;
+  regionLabel: string;
+}
+
+export interface AnalyticsEventRecord extends AnalyticsEventInput {
+  id: string;
+  createdAtLabel: string;
+  createdAtMs: number;
+}
+
