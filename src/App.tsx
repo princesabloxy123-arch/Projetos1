@@ -37,9 +37,16 @@ function readCachedConfig(): PortfolioConfig {
     if (raw) {
       const parsed = JSON.parse(raw) as PortfolioConfig;
       if (parsed && typeof parsed === 'object' && Array.isArray(parsed.projects)) {
+        const safeVideoUrl =
+          typeof parsed.videoUrl === 'string' &&
+          parsed.videoUrl.trim() &&
+          !/^\/uploads\/apresentacao-179691/.test(parsed.videoUrl)
+            ? parsed.videoUrl
+            : DEFAULT_PORTFOLIO_CONFIG.videoUrl;
         return {
           ...DEFAULT_PORTFOLIO_CONFIG,
           ...parsed,
+          videoUrl: safeVideoUrl,
           projects: enrichAndMergeShowcaseProjects(parsed.projects),
         };
       }
@@ -104,7 +111,7 @@ export default function App() {
     let active = true;
     const loadServerOverlay = async () => {
       try {
-        const res = await fetch('/api/portfolio');
+        const res = await fetch('/api/portfolio', { cache: 'no-store' });
         const ct = res.headers.get('content-type') || '';
         if (res.ok && ct.includes('application/json')) {
           return (await res.json()) as Partial<PortfolioConfig>;
@@ -125,8 +132,11 @@ export default function App() {
       const serverData = serverRes.status === 'fulfilled' ? serverRes.value : null;
       const merged: PortfolioConfig = {
         ...data,
-        videoUrl: data.videoUrl || serverData?.videoUrl || '',
-        videoTitle: data.videoTitle || serverData?.videoTitle || data.videoTitle,
+        videoUrl:
+          serverData?.videoUrl ||
+          data.videoUrl ||
+          DEFAULT_PORTFOLIO_CONFIG.videoUrl,
+        videoTitle: serverData?.videoTitle || data.videoTitle,
       };
       setConfig(merged);
       writeCachedConfig(merged);

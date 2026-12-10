@@ -180,46 +180,58 @@ export const StoryAndReviewsFooter: React.FC<StoryAndReviewsFooterProps> = ({
           </div>
         </div>
 
-        {/* Reviews Grid */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredReviews.map((review) => (
-            <article
-              key={review.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-4"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-0.5 text-amber-400" aria-label={`Nota ${review.rating} de 5`}>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`h-3.5 w-3.5 ${
-                          i < review.rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-700'
-                        }`}
-                      />
-                    ))}
+        {/* Reviews Scrollable Box */}
+        <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/35 p-3 sm:p-4">
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-zinc-400">
+            <span>
+              Mostrando <strong className="text-zinc-200 tabular-nums">{filteredReviews.length}</strong>{' '}
+              {filteredReviews.length === 1 ? 'avaliação' : 'avaliações'}
+            </span>
+            <span>Role para ver mais comentários</span>
+          </div>
+
+          <div className="reviews-scrollbar max-h-[380px] overflow-y-auto pr-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredReviews.map((review) => (
+                <article
+                  key={review.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5 text-amber-400" aria-label={`Nota ${review.rating} de 5`}>
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-3.5 w-3.5 ${
+                              i < review.rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-700'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-medium text-emerald-400">
+                        {review.projectTitle}
+                      </span>
+                    </div>
+
+                    <p className="text-xs sm:text-sm leading-relaxed text-zinc-200">
+                      “{review.comment}”
+                    </p>
                   </div>
-                  <span className="text-[11px] font-medium text-emerald-400">
-                    {review.projectTitle}
-                  </span>
-                </div>
 
-                <p className="text-xs sm:text-sm leading-relaxed text-zinc-200">
-                  “{review.comment}”
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 border-t border-zinc-800/70 pt-2.5 text-xs">
-                <span className="font-semibold text-white truncate">
-                  {review.authorName}
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400 whitespace-nowrap shrink-0">
-                  <MapPin className="h-3 w-3 text-emerald-400" />
-                  {review.city ? `${review.city} · ${review.state}` : review.state}
-                </span>
-              </div>
-            </article>
-          ))}
+                  <div className="flex items-center justify-between gap-2 border-t border-zinc-800/70 pt-2.5 text-xs">
+                    <span className="font-semibold text-white truncate">
+                      {review.authorName}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400 whitespace-nowrap shrink-0">
+                      <MapPin className="h-3 w-3 text-emerald-400" />
+                      {review.city ? `${review.city} · ${review.state}` : review.state}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Leave Your Comment Form */}

@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
 import express, { NextFunction, Request, Response } from 'express';
@@ -115,7 +116,7 @@ const DEFAULT_CONFIG: PortfolioConfig = {
   topKicker: 'Apresentação',
   topTitle: 'Meus Projetos',
   topDescription: 'Raimundo Netto',
-  videoUrl: '',
+  videoUrl: '/uploads/apresentacao-oficial.mp4',
   videoPoster: '/src/assets/images/video_studio_poster_1796678147617.jpg',
   videoTitle: 'Apresentação dos Projetos',
   mirrorVideoOnSides: true,
@@ -338,6 +339,7 @@ async function startServer() {
   app.use('/uploads', express.static(UPLOADS_DIR, { fallthrough: true }));
 
   app.get('/api/portfolio', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     const config = readPortfolio();
     res.json(config);
   });
@@ -541,7 +543,35 @@ async function startServer() {
       return;
     }
 
-    fs.renameSync(session.tempPath, targetPath);
+    const tempMovPath = `${targetPath}.faststart${session.ext}`;
+    if (session.ext === '.mp4' || session.ext === '.mov' || session.ext === '.m4v') {
+      try {
+        execFileSync(
+          'ffmpeg',
+          ['-y', '-i', session.tempPath, '-c', 'copy', '-movflags', '+faststart', tempMovPath],
+          { timeout: 25000, stdio: 'ignore' }
+        );
+        if (fs.existsSync(tempMovPath) && fs.statSync(tempMovPath).size > 0) {
+          fs.renameSync(tempMovPath, targetPath);
+          try {
+            fs.unlinkSync(session.tempPath);
+          } catch {
+            // ignore
+          }
+        } else {
+          fs.renameSync(session.tempPath, targetPath);
+        }
+      } catch {
+        try {
+          if (fs.existsSync(tempMovPath)) fs.unlinkSync(tempMovPath);
+        } catch {
+          // ignore
+        }
+        fs.renameSync(session.tempPath, targetPath);
+      }
+    } else {
+      fs.renameSync(session.tempPath, targetPath);
+    }
     chunkUploadSessions.delete(uploadId);
 
     const publicUrl = `/uploads/${fileName}`;

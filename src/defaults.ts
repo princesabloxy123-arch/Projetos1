@@ -153,7 +153,7 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   topKicker: 'Apresentação',
   topTitle: 'Meus Projetos',
   topDescription: 'Raimundo Netto',
-  videoUrl: '',
+  videoUrl: '/uploads/apresentacao-oficial.mp4',
   videoPoster: '/src/assets/images/video_studio_poster_1796678147617.jpg',
   videoTitle: 'Apresentação dos Projetos',
   mirrorVideoOnSides: true,

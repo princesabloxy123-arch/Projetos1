@@ -8,6 +8,7 @@ import {
   Film,
   Maximize2,
   MessageCircle,
+  Play,
   Plus,
   Upload,
 } from 'lucide-react';
@@ -50,10 +51,32 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   const parsedVideo = useMemo(() => parseVideoSource(config.videoUrl), [config.videoUrl]);
   const hasVideo = parsedVideo.kind !== 'none';
   const [posterFailed, setPosterFailed] = useState(false);
+  const [videoEnded, setVideoEnded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     setPosterFailed(false);
   }, [config.videoPoster]);
+
+  useEffect(() => {
+    setVideoEnded(false);
+  }, [parsedVideo.src]);
+
+  useEffect(() => {
+    if (viewerPaused && videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+  }, [viewerPaused]);
+
+  const handleReplayVideo = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = 0;
+    setVideoEnded(false);
+    void video.play().catch(() => {
+      // Ignore play rejection if browser blocks programmatic play
+    });
+  };
 
   const visibleProjects = useMemo(
     () =>
@@ -234,17 +257,34 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             <div className="relative aspect-video w-full overflow-hidden bg-zinc-950">
               {hasVideo ? (
                 parsedVideo.kind === 'direct' ? (
-                  <video
-                    key={parsedVideo.src}
-                    src={parsedVideo.src}
-                    controls
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
-                    className="h-full w-full bg-black object-contain"
-                  />
+                  <>
+                    <video
+                      ref={videoRef}
+                      key={parsedVideo.src}
+                      src={parsedVideo.src}
+                      controls
+                      autoPlay
+                      muted
+                      playsInline
+                      preload="auto"
+                      onEnded={() => setVideoEnded(true)}
+                      onPlay={() => setVideoEnded(false)}
+                      className="h-full w-full bg-black object-contain"
+                    />
+                    {videoEnded && (
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45">
+                        <button
+                          type="button"
+                          onClick={handleReplayVideo}
+                          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-emerald-400/50 bg-zinc-950/90 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:bg-emerald-600"
+                          aria-label="Assistir vídeo novamente"
+                        >
+                          <Play className="h-4 w-4 fill-current text-emerald-400" />
+                          <span>Assistir novamente</span>
+                        </button>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <iframe
                     src={parsedVideo.src}
