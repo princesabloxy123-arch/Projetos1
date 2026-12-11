@@ -2,7 +2,6 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -16,6 +15,7 @@ import {
   Eye,
   EyeOff,
   Film,
+  Gamepad2,
   LayoutGrid,
   Loader2,
   Lock,
@@ -50,8 +50,9 @@ import type {
   ProjectItem,
   ProjectSide,
 } from '../types';
+import { isGameProjectEntry } from '../utils/games';
 
-export type AdminTab = 'video' | 'projects' | 'whatsapp' | 'messages' | 'analytics';
+export type AdminTab = 'video' | 'projects' | 'games' | 'whatsapp' | 'messages' | 'analytics';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -61,15 +62,8 @@ interface AdminModalProps {
   onClose: () => void;
 }
 
-const EXPRESS_TOKEN_KEY = 'vitrine_express_admin_token';
-
-function readExpressToken(): string {
-  try {
-    return sessionStorage.getItem(EXPRESS_TOKEN_KEY) || '';
-  } catch {
-    return '';
-  }
-}
+// Keep Express admin Bearer token strictly in JavaScript memory (never Web Storage)
+let inMemoryExpressToken = '';
 
 export const AdminModal: React.FC<AdminModalProps> = ({
   isOpen,
@@ -78,9 +72,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   onConfigSaved,
   onClose,
 }) => {
-  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [user, setUser] = useState<User | null>(() => {
+    const current = auth.currentUser;
+    if (current && current.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      return current;
+    }
+    return null;
+  });
   const [authReady, setAuthReady] = useState(false);
-  const [expressToken, setExpressToken] = useState<string>(() => readExpressToken());
+  const [expressToken, setExpressToken] = useState<string>(() => inMemoryExpressToken);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authInfoMessage, setAuthInfoMessage] = useState('');
@@ -118,12 +118,38 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [newThumb, setNewThumb] = useState('');
   const [newMode, setNewMode] = useState<'live' | 'poster'>('live');
 
+  // New game form (for the scrollable App de Jogos bar)
+  const [newGameTitle, setNewGameTitle] = useState('');
+  const [newGameUrl, setNewGameUrl] = useState('');
+  const [newGameCategory, setNewGameCategory] = useState('Jogo / Bet');
+  const [newGameDesc, setNewGameDesc] = useState('');
+  const [newGameThumb, setNewGameThumb] = useState('');
+  const [newGameMode, setNewGameMode] = useState<'live' | 'poster'>('live');
+
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
 
+  const updateMemoryExpressToken = useCallback((token: string) => {
+    inMemoryExpressToken = token;
+    setExpressToken(token);
+  }, []);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser && currentUser.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        const rejectedEmail = currentUser.email || 'conta selecionada';
+        setUser(null);
+        setEmailVerifiedFlag(false);
+        setAuthReady(true);
+        setAuthError(
+          `Acesso negado para "${rejectedEmail}". Entre somente com o e-mail do projeto Firebase (${ADMIN_EMAIL}) ou com a senha de administrador.`
+        );
+        void signOut(auth).catch(() => {
+          // ignore signOut cleanup error
+        });
+        return;
+      }
       setUser(currentUser);
       setEmailVerifiedFlag(Boolean(currentUser?.emailVerified));
       setAuthReady(true);
@@ -250,13 +276,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   const handlePasswordSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!passwordInput) return;
+    const trimmedPassword = passwordInput.trim();
+    if (!trimmedPassword) return;
     setAuthError('');
     setAuthInfoMessage('');
     setAuthLoading(true);
     try {
       let unlockedByServer = false;
       let serverWrongPassword = false;
+      let serverRateLimitMsg = '';
 
       try {
         const endpoint =
@@ -266,22 +294,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: passwordInput }),
+          body: JSON.stringify({ password: trimmedPassword }),
         });
         const contentType = res.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
-          if (res.ok) {
-            const payload = (await res.json()) as { token?: string };
-            if (payload.token) {
-              setExpressToken(payload.token);
-              setServerAuthStatus((prev) => ({ ...prev, configured: true }));
-              try {
-                sessionStorage.setItem(EXPRESS_TOKEN_KEY, payload.token);
-              } catch {
-                // ignore storage errors
-              }
-              unlockedByServer = true;
-            }
+          const payload = (await res.json()) as { token?: string; error?: string };
+          if (res.ok && payload.token) {
+            updateMemoryExpressToken(payload.token);
+            setServerAuthStatus((prev) => ({ ...prev, configured: true }));
+            unlockedByServer = true;
+          } else if (res.status === 429) {
+            serverRateLimitMsg =
+              payload.error || 'Muitas tentativas seguidas. Aguarde alguns minutos.';
           } else if (res.status === 401) {
             serverWrongPassword = true;
           }
@@ -292,13 +316,20 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
       if (unlockedByServer) {
         setPasswordInput('');
-        // Also attempt Firebase Auth quietly in case Email/Password matches in Console
+        // Also attempt Firebase Auth quietly in case Email/Password matches ADMIN_EMAIL
         try {
-          const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, passwordInput);
-          setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+          const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, trimmedPassword);
+          if (cred.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+            setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+          }
         } catch {
           // Express server session already unlocked the editor
         }
+        return;
+      }
+
+      if (serverRateLimitMsg) {
+        setAuthError(serverRateLimitMsg);
         return;
       }
 
@@ -307,7 +338,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         return;
       }
 
-      const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, passwordInput);
+      const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, trimmedPassword);
+      if (cred.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        await signOut(auth);
+        setAuthError(
+          `Acesso restrito ao e-mail do projeto Firebase (${ADMIN_EMAIL}) ou senha administrativa.`
+        );
+        return;
+      }
       setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
       setPasswordInput('');
     } catch (error) {
@@ -315,13 +353,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code?: unknown }).code)
           : '';
-      if (code === 'auth/operation-not-allowed') {
+      if (code === 'auth/operation-not-allowed' || code === 'auth/user-not-found') {
         setAuthError(
-          'Login por senha ainda não ativado no Firebase Console. Você pode entrar agora clicando em "Entrar com Google" abaixo.'
-        );
-      } else if (code === 'auth/user-not-found') {
-        setAuthError(
-          'Conta com senha ainda não cadastrada no Firebase. Use "Entrar com Google" abaixo para liberar na hora.'
+          `Para entrar neste endereço, use o e-mail do projeto Firebase (${ADMIN_EMAIL}) no botão Google acima ou verifique a senha no servidor.`
         );
       } else if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
         setAuthError('Senha incorreta.');
@@ -341,28 +375,25 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setAuthLoading(true);
     try {
       const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({
+        prompt: 'select_account',
+        login_hint: ADMIN_EMAIL,
+      });
       const cred = await signInWithPopup(auth, provider);
+      const signedEmail = (cred.user.email || '').trim().toLowerCase();
+      if (signedEmail !== ADMIN_EMAIL.toLowerCase()) {
+        await signOut(auth);
+        setUser(null);
+        setEmailVerifiedFlag(false);
+        setAuthError(
+          `Acesso negado para "${cred.user.email || 'esta conta'}". Somente o e-mail do projeto Firebase (${ADMIN_EMAIL}) ou a senha administrativa podem entrar.`
+        );
+        return;
+      }
+      setUser(cred.user);
       setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
     } catch {
-      setAuthError('Não foi possível concluir o login com Google.');
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleSendPasswordReset = async () => {
-    setAuthError('');
-    setAuthInfoMessage('');
-    setAuthLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, ADMIN_EMAIL);
-      setAuthInfoMessage(
-        'Link para definir ou alterar a senha enviado para o e-mail de administrador.'
-      );
-    } catch {
-      setAuthError(
-        'Não foi possível enviar o e-mail de redefinição. Use "Entrar com Google" abaixo.'
-      );
+      setAuthError('Não foi possível concluir o login com o e-mail do Firebase.');
     } finally {
       setAuthLoading(false);
     }
@@ -407,12 +438,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setAuthError('');
     setAuthInfoMessage('');
     setPasswordInput('');
-    setExpressToken('');
-    try {
-      sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
-    } catch {
-      // ignore storage errors
-    }
+    updateMemoryExpressToken('');
     try {
       await signOut(auth);
     } catch {
@@ -476,8 +502,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       });
 
       if (initRes.status === 401) {
-        setExpressToken('');
-        sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+        updateMemoryExpressToken('');
         setSaveError('Sessão expirada. Digite a senha novamente.');
         return;
       }
@@ -514,8 +539,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         );
 
         if (chunkRes.status === 401) {
-          setExpressToken('');
-          sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+          updateMemoryExpressToken('');
           setSaveError('Sessão expirada durante o envio. Digite a senha novamente.');
           return;
         }
@@ -588,8 +612,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         if (res.ok && ct.includes('application/json')) {
           latestSaved = (await res.json()) as PortfolioConfig;
         } else if (res.status === 401) {
-          setExpressToken('');
-          sessionStorage.removeItem(EXPRESS_TOKEN_KEY);
+          updateMemoryExpressToken('');
         }
       }
 
@@ -649,6 +672,45 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setNewThumb('');
   };
 
+  const handleAddGameProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newGameTitle.trim() || !newGameUrl.trim()) return;
+    if (draft.projects.length >= 100) {
+      setSaveError('Limite máximo de 100 projetos atingido.');
+      return;
+    }
+    const maxOrder = draft.projects.reduce((max, p) => Math.max(max, p.order), 0);
+    const rawCat = newGameCategory.trim() || 'Jogo / Bet';
+    const itemDraft: ProjectItem = {
+      id: `game-${Date.now()}`,
+      title: newGameTitle.trim(),
+      url: newGameUrl.trim(),
+      side: 'both',
+      category: rawCat,
+      description: newGameDesc.trim(),
+      thumbnailUrl: newGameThumb.trim(),
+      previewMode: newGameMode,
+      visible: true,
+      order: maxOrder + 1,
+    };
+
+    const ensuredItem: ProjectItem = isGameProjectEntry(itemDraft)
+      ? itemDraft
+      : { ...itemDraft, category: `Jogo · ${rawCat}`.slice(0, 40) };
+
+    const nextDraft: PortfolioConfig = {
+      ...draft,
+      projects: [...draft.projects, ensuredItem],
+    };
+    setDraft(nextDraft);
+    setNewGameTitle('');
+    setNewGameUrl('');
+    setNewGameCategory('Jogo / Bet');
+    setNewGameDesc('');
+    setNewGameThumb('');
+    await handleSaveConfig(nextDraft);
+  };
+
   const updateProject = (id: string, patch: Partial<ProjectItem>) => {
     setDraft((prev) => ({
       ...prev,
@@ -679,7 +741,32 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     }));
   };
 
+  const moveGameProject = (id: string, direction: -1 | 1) => {
+    const games = [...draft.projects]
+      .filter((p) => isGameProjectEntry(p))
+      .sort((a, b) => a.order - b.order);
+    const idx = games.findIndex((p) => p.id === id);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= games.length) return;
+
+    const currentItem = games[idx];
+    const targetItem = games[swapIdx];
+
+    setDraft((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => {
+        if (p.id === currentItem.id) return { ...p, order: targetItem.order };
+        if (p.id === targetItem.id) return { ...p, order: currentItem.order };
+        return p;
+      }),
+    }));
+  };
+
   const sortedProjects = [...draft.projects].sort((a, b) => a.order - b.order);
+  const sortedGameProjects = useMemo(
+    () => sortedProjects.filter((p) => isGameProjectEntry(p)),
+    [sortedProjects]
+  );
 
   const analyticsSummary = useMemo(() => {
     let pageViews = 0;
@@ -801,26 +888,37 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             >
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
-                  {serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
-                    ? 'Definir Senha Inicial'
-                    : 'Acesso Restrito'}
+                  Acesso Exclusivo para Postar
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  {serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
-                    ? 'Escolha a senha administrativa para proteger o envio de vídeo e a publicação de projetos.'
-                    : 'Digite a senha para enviar vídeo de apresentação, editar projetos e configurar a vitrine.'}
+                  Entre somente com o e-mail do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) ou com a senha de administrador.
                 </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={handleGoogleSignIn}
+                className="w-full rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+              >
+                Entrar com E-mail do Projeto (Google)
+              </button>
+
+              <div className="flex items-center gap-3 text-[11px] text-zinc-500">
+                <span className="h-px flex-1 bg-zinc-800" />
+                <span>ou entre com a senha</span>
+                <span className="h-px flex-1 bg-zinc-800" />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Senha de acesso
+                  Senha de administrador
                 </label>
                 <input
                   type="password"
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Digite a senha"
+                  placeholder="Digite a senha de acesso"
                   required
                   autoFocus
                   className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
@@ -845,24 +943,6 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   ? 'Salvar Senha e Entrar'
                   : 'Entrar com Senha'}
               </button>
-
-              <button
-                type="button"
-                disabled={authLoading}
-                onClick={handleGoogleSignIn}
-                className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white disabled:opacity-60"
-              >
-                Entrar com Google
-              </button>
-
-              <button
-                type="button"
-                disabled={authLoading}
-                onClick={handleSendPasswordReset}
-                className="w-full text-center text-xs font-medium text-zinc-400 transition-colors hover:text-emerald-400 disabled:opacity-60"
-              >
-                Definir ou alterar senha por e-mail
-              </button>
             </form>
           </div>
         ) : !hasWorkspaceAccess && !isMatchingAdminEmail ? (
@@ -870,10 +950,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Sessão anterior detectada
+                  Conta não autorizada
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Clique abaixo para entrar usando a senha administrativa.
+                  Somente o e-mail oficial do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) ou a senha administrativa podem acessar este painel.
                 </p>
               </div>
 
@@ -883,7 +963,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white"
               >
                 <LogOut className="h-4 w-4" />
-                <span>Entrar com Senha</span>
+                <span>Voltar e Entrar Corretamente</span>
               </button>
             </div>
           </div>
@@ -954,6 +1034,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
                 <span>Abas & Links ({draft.projects.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('games')}
+                className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'games'
+                    ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
+                    : 'text-zinc-400 hover:text-sky-300'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5 text-sky-400" />
+                <span>App de Jogos ({sortedGameProjects.length})</span>
               </button>
 
               <button
@@ -1313,12 +1406,21 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Categoria</label>
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <label className="block text-xs text-zinc-300">Categoria</label>
+                          <button
+                            type="button"
+                            onClick={() => setNewCategory('Jogo / Bet')}
+                            className="text-[10px] font-semibold text-sky-300 hover:text-sky-200"
+                          >
+                            Usar &quot;Jogo / Bet&quot;
+                          </button>
+                        </div>
                         <input
                           type="text"
                           value={newCategory}
                           onChange={(e) => setNewCategory(e.target.value)}
-                          placeholder="Sistema Web, Loja..."
+                          placeholder="Sistema Web, Jogo / Bet..."
                           className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
                         />
                       </div>
@@ -1507,6 +1609,254 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                 }
                                 placeholder="Descrição curta"
                                 className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'games' && (
+                <div className="space-y-6">
+                  {/* Dedicated Add Game Form for Scrollable Bar */}
+                  <form
+                    onSubmit={handleAddGameProject}
+                    className="rounded-xl border border-sky-400/35 bg-sky-950/15 p-4 sm:p-5 space-y-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-sm font-semibold text-white flex items-center gap-2">
+                          <Gamepad2 className="h-4 w-4 text-sky-400" />
+                          <span>Adicionar App de Jogo na Barra Rolante</span>
+                        </h3>
+                        <p className="mt-1 text-xs text-zinc-400">
+                          Tudo que você adicionar aqui entra direto na barra rolante <strong className="text-sky-300">App de Jogos</strong> ao lado de Apresentação com a luz e o selo <strong className="text-sky-300">GAME</strong>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="mb-1 block text-xs text-zinc-300">
+                          Nome do Jogo / Bet
+                        </label>
+                        <input
+                          type="text"
+                          value={newGameTitle}
+                          onChange={(e) => setNewGameTitle(e.target.value)}
+                          placeholder="Ex: Jogo da Bet VIP"
+                          required
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs text-zinc-300">
+                          Link do App de Jogo
+                        </label>
+                        <input
+                          type="text"
+                          value={newGameUrl}
+                          onChange={(e) => setNewGameUrl(e.target.value)}
+                          placeholder="https://meu-jogo.vercel.app"
+                          required
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="mb-1 block text-xs text-zinc-300">Categoria</label>
+                        <input
+                          type="text"
+                          value={newGameCategory}
+                          onChange={(e) => setNewGameCategory(e.target.value)}
+                          placeholder="Jogo / Bet"
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs text-zinc-300">
+                          Modo de Exibição
+                        </label>
+                        <select
+                          value={newGameMode}
+                          onChange={(e) => setNewGameMode(e.target.value as 'live' | 'poster')}
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                        >
+                          <option value="live">Ao Vivo (Site no Quadro)</option>
+                          <option value="poster">Capa (Imagem + Botão Ao Vivo)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-xs text-zinc-300">
+                          Imagem de Capa (Opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={newGameThumb}
+                          onChange={(e) => setNewGameThumb(e.target.value)}
+                          placeholder="https://... (opcional)"
+                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs text-zinc-300">Descrição curta</label>
+                      <input
+                        type="text"
+                        value={newGameDesc}
+                        onChange={(e) => setNewGameDesc(e.target.value)}
+                        placeholder="Resumo do jogo ou plataforma bet"
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-400 disabled:opacity-60"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>
+                        {saving
+                          ? 'Publicando na barra...'
+                          : 'Adicionar e Publicar na Barra de Jogos'}
+                      </span>
+                    </button>
+                  </form>
+
+                  {/* List of Games inside the Scrollable Bar */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="font-display text-sm font-semibold text-zinc-200">
+                        Jogos na Barra Rolante ({sortedGameProjects.length})
+                      </h4>
+                      <span className="text-[11px] text-zinc-400">
+                        Se editar ou ocultar abaixo, clique em Salvar Tudo na Vitrine
+                      </span>
+                    </div>
+
+                    {sortedGameProjects.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-sky-400/30 bg-zinc-950/50 p-6 text-center text-xs text-zinc-400">
+                        Nenhum app de jogo cadastrado ainda. Use o formulário acima para publicar seu primeiro jogo na barra rolante.
+                      </div>
+                    ) : (
+                      <div className="games-scrollbar max-h-[360px] overflow-y-auto pr-1 space-y-3">
+                        {sortedGameProjects.map((proj, index) => (
+                          <div
+                            key={proj.id}
+                            className="rounded-xl border border-sky-400/25 bg-zinc-900/60 p-4 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-xs text-sky-300 tabular-nums">
+                                Jogo #{index + 1} · {proj.category || 'Jogo / Bet'}
+                              </span>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => moveGameProject(proj.id, -1)}
+                                  disabled={index === 0}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  title="Subir na lista"
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveGameProject(proj.id, 1)}
+                                  disabled={index === sortedGameProjects.length - 1}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  title="Descer na lista"
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateProject(proj.id, { visible: !proj.visible })
+                                  }
+                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:text-white"
+                                >
+                                  {proj.visible ? (
+                                    <>
+                                      <Eye className="h-3 w-3 text-emerald-400" />
+                                      <span>Visível</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <EyeOff className="h-3 w-3 text-zinc-500" />
+                                      <span>Oculto</span>
+                                    </>
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeProject(proj.id)}
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-rose-400 hover:bg-rose-950/40"
+                                  title="Remover jogo"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <input
+                                type="text"
+                                value={proj.title}
+                                onChange={(e) =>
+                                  updateProject(proj.id, { title: e.target.value })
+                                }
+                                placeholder="Nome do jogo"
+                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                              />
+                              <input
+                                type="text"
+                                value={proj.url}
+                                onChange={(e) =>
+                                  updateProject(proj.id, { url: e.target.value })
+                                }
+                                placeholder="https://..."
+                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                              <input
+                                type="text"
+                                value={proj.category}
+                                onChange={(e) =>
+                                  updateProject(proj.id, { category: e.target.value })
+                                }
+                                placeholder="Categoria"
+                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                              />
+                              <input
+                                type="text"
+                                value={proj.thumbnailUrl}
+                                onChange={(e) =>
+                                  updateProject(proj.id, { thumbnailUrl: e.target.value })
+                                }
+                                placeholder="Capa (URL opcional)"
+                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                              />
+                              <input
+                                type="text"
+                                value={proj.description}
+                                onChange={(e) =>
+                                  updateProject(proj.id, { description: e.target.value })
+                                }
+                                placeholder="Descrição curta"
+                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
                               />
                             </div>
                           </div>

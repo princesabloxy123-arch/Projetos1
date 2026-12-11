@@ -2,10 +2,14 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Copy,
+  ExternalLink,
   Film,
+  Gamepad2,
   Maximize2,
   MessageCircle,
   Play,
@@ -15,13 +19,15 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
 import { trackAnalyticsEvent } from '../utils/analytics';
-import { buildWhatsappHref, parseVideoSource } from '../utils/video';
+import { isGameProject } from '../utils/games';
+import { buildWhatsappHref, isSafeHttpOrRelativeUrl, parseVideoSource } from '../utils/video';
 import { VercelPreviewCard } from './VercelPreviewCard';
 
 interface CenterPresentationProps {
   config: PortfolioConfig;
   viewerPaused?: boolean;
   onOpenAdminProjects: () => void;
+  onOpenAdminGames?: () => void;
   onOpenAdminVideo: () => void;
   onExpandProject: (project: ProjectItem) => void;
   onOpenFlash?: (project: ProjectItem) => void;
@@ -31,6 +37,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   config,
   viewerPaused = false,
   onOpenAdminProjects,
+  onOpenAdminGames,
   onOpenAdminVideo,
   onExpandProject,
   onOpenFlash,
@@ -87,6 +94,25 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         .sort((a, b) => a.order - b.order),
     [config.projects]
   );
+
+  const gameProjects = useMemo(
+    () => visibleProjects.filter((p) => isGameProject(p)),
+    [visibleProjects]
+  );
+
+  const [gamesTabOpen, setGamesTabOpen] = useState(true);
+  const gamesListRef = useRef<HTMLDivElement>(null);
+
+  const openGamesManager = onOpenAdminGames ?? onOpenAdminProjects;
+
+  const scrollGamesBar = (direction: 'up' | 'down') => {
+    const el = gamesListRef.current;
+    if (!el) return;
+    el.scrollBy({
+      top: direction === 'down' ? 120 : -120,
+      behavior: 'smooth',
+    });
+  };
 
   const keepAlive = visibleProjects.length <= 24;
 
@@ -190,23 +216,196 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
       id="apresentacao"
       className="flex flex-col gap-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-7"
     >
-      {/* Split Header: Heading Left + Video / Upload Tab Right */}
+      {/* Split Header: Heading + Small Games Tab Left, Video / Upload Tab Right */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
-        {/* Left: Apresentação, Meus Projetos & Raimundo Netto */}
-        <div className="space-y-2 text-left lg:col-span-7">
-          {config.topKicker && (
-            <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
-              {config.topKicker}
-            </p>
-          )}
-          <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
-            {config.topTitle}
-          </h1>
-          {config.topDescription && (
-            <p className="max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
-              {config.topDescription}
-            </p>
-          )}
+        {/* Left: Apresentação, Meus Projetos + Small Games Tab */}
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 lg:col-span-7">
+          <div className="space-y-2 text-left min-w-0">
+            {config.topKicker && (
+              <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
+                {config.topKicker}
+              </p>
+            )}
+            <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
+              {config.topTitle}
+            </h1>
+            {config.topDescription && (
+              <p className="max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
+                {config.topDescription}
+              </p>
+            )}
+          </div>
+
+          {/* Small Side Tab: App de Jogos & Bet with Scrollable Bar + GAME Notification */}
+          <aside
+            aria-label="Aba App de Jogos"
+            className="w-full xl:w-[304px] shrink-0 overflow-hidden rounded-xl border border-sky-400/45 bg-zinc-950/90 shadow-[0_0_24px_rgba(56,189,248,0.16)]"
+          >
+            <button
+              type="button"
+              onClick={() => setGamesTabOpen((prev) => !prev)}
+              aria-expanded={gamesTabOpen}
+              className="flex w-full items-center justify-between gap-2 border-b border-sky-400/20 bg-gradient-to-r from-sky-950/70 via-zinc-900 to-blue-950/60 px-3 py-2 text-left transition-colors hover:from-sky-900/70"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="relative inline-flex h-3 w-3 shrink-0 items-center justify-center"
+                >
+                  <span className="absolute inset-0 rounded-full bg-sky-400/70 blur-[2px] animate-blue-beacon" />
+                  <span className="relative h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_10px_#38bdf8]" />
+                </span>
+                <Gamepad2 className="h-3.5 w-3.5 text-sky-300 shrink-0" />
+                <span className="font-display text-xs font-semibold text-white truncate">
+                  App de Jogos
+                </span>
+                {gameProjects.length > 0 && (
+                  <span className="font-mono text-[10px] text-sky-300/90 tabular-nums shrink-0">
+                    ({gameProjects.length})
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="rounded bg-sky-500/20 border border-sky-400/50 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.35)]">
+                  GAME
+                </span>
+                {gamesTabOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                )}
+              </div>
+            </button>
+
+            {gamesTabOpen && (
+              <div className="p-2.5 space-y-2">
+                {gameProjects.length > 0 ? (
+                  <>
+                    <div
+                      ref={gamesListRef}
+                      className="games-scrollbar max-h-[196px] overflow-y-auto pr-1 space-y-2"
+                    >
+                      {gameProjects.map((game) => (
+                        <div
+                          key={game.id}
+                          className="flex items-center gap-2 rounded-lg border border-sky-400/20 bg-zinc-900/80 p-2 transition-colors hover:border-sky-400/50"
+                        >
+                          {game.thumbnailUrl ? (
+                            <img
+                              src={game.thumbnailUrl}
+                              alt={game.title}
+                              referrerPolicy="no-referrer"
+                              className="h-11 w-14 shrink-0 rounded-md border border-sky-400/25 object-cover bg-zinc-950"
+                            />
+                          ) : (
+                            <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-md border border-sky-400/25 bg-gradient-to-br from-sky-950/70 to-zinc-950 text-sky-300">
+                              <Gamepad2 className="h-4 w-4" />
+                            </div>
+                          )}
+
+                          <div className="min-w-0 flex-1">
+                            <p className="font-mono text-[9px] text-sky-300 truncate">
+                              {game.category || 'Jogo / Bet'}
+                            </p>
+                            <p className="font-display text-xs font-bold text-white truncate">
+                              {game.title}
+                            </p>
+                            {game.description && (
+                              <p className="text-[10px] text-zinc-400 line-clamp-1">
+                                {game.description}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <a
+                              href={
+                                isSafeHttpOrRelativeUrl(game.url) ? game.url : '#'
+                              }
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                void trackAnalyticsEvent('project_open', game.title)
+                              }
+                              className="inline-flex h-7 items-center gap-1 rounded-md bg-sky-500 px-2 text-[10px] font-semibold text-zinc-950 transition-colors hover:bg-sky-400 whitespace-nowrap"
+                              title={`Abrir ${game.title}`}
+                            >
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                              <span>Abrir</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => onExpandProject(game)}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-sky-400/50 hover:text-white"
+                              title={`Prévia de ${game.title}`}
+                              aria-label={`Prévia de ${game.title}`}
+                            >
+                              <Maximize2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
+                      <div className="flex items-center gap-1">
+                        {gameProjects.length > 2 && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => scrollGamesBar('up')}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-sky-400/40 hover:text-white"
+                              title="Rolar jogos para cima"
+                              aria-label="Rolar jogos para cima"
+                            >
+                              <ChevronUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => scrollGamesBar('down')}
+                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-sky-400/40 hover:text-white"
+                              title="Rolar jogos para baixo"
+                              aria-label="Rolar jogos para baixo"
+                            >
+                              <ChevronDown className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                        <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                          {gameProjects.length}{' '}
+                          {gameProjects.length === 1 ? 'jogo' : 'jogos'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={openGamesManager}
+                        className="inline-flex items-center gap-1 rounded-md border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500 hover:text-zinc-950 whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>Adicionar Jogo</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="space-y-2 text-left">
+                    <p className="text-[11px] leading-relaxed text-zinc-300">
+                      Barra rolante de <strong className="text-sky-300">Jogos &amp; Bet</strong> com notificação <strong className="text-sky-300">GAME</strong>. Adicione vários apps pelo painel.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={openGamesManager}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500 hover:text-zinc-950"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Adicionar App de Jogo</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </aside>
         </div>
 
         {/* Right: Video Showcase & Post Video Tab */}

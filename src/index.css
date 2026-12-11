@@ -75,6 +75,31 @@
   background: #10b981;
 }
 
+.games-scrollbar {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #38bdf8 #09090b;
+}
+
+.games-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+
+.games-scrollbar::-webkit-scrollbar-track {
+  background: #09090b;
+  border-radius: 9999px;
+}
+
+.games-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.55);
+  border-radius: 9999px;
+  border: 1.5px solid #09090b;
+}
+
+.games-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
+}
+
 @keyframes kenburns-pan-left {
   0% {
     transform: scale(1.02) translate3d(0%, 0%, 0);

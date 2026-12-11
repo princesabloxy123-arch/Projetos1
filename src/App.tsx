@@ -211,6 +211,7 @@ export default function App() {
             config={config}
             viewerPaused={Boolean(expandedProject)}
             onOpenAdminProjects={() => openAdmin('projects')}
+            onOpenAdminGames={() => openAdmin('games')}
             onOpenAdminVideo={() => openAdmin('video')}
             onExpandProject={handleExpandProject}
             onOpenFlash={handleOpenFlash}

@@ -260,11 +260,48 @@ function verifyPassword(password: string): boolean {
   return crypto.timingSafeEqual(derived, expected);
 }
 
+const LOGIN_RATE_WINDOW_MS = 5 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+const loginFailuresByIp = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIpKey(req: Request): string {
+  return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
+}
+
+function isLoginRateLimited(req: Request): boolean {
+  const key = getClientIpKey(req);
+  const now = Date.now();
+  const entry = loginFailuresByIp.get(key);
+  if (!entry) return false;
+  if (entry.resetAt <= now) {
+    loginFailuresByIp.delete(key);
+    return false;
+  }
+  return entry.count >= LOGIN_MAX_FAILURES;
+}
+
+function recordLoginFailure(req: Request): void {
+  const key = getClientIpKey(req);
+  const now = Date.now();
+  const entry = loginFailuresByIp.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginFailuresByIp.set(key, { count: 1, resetAt: now + LOGIN_RATE_WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearLoginFailures(req: Request): void {
+  loginFailuresByIp.delete(getClientIpKey(req));
+}
+
 function signSessionToken(): string {
+  const now = Date.now();
   const payload = Buffer.from(
     JSON.stringify({
       role: 'admin',
-      exp: Date.now() + TOKEN_TTL_MS,
+      iat: now,
+      exp: now + TOKEN_TTL_MS,
       nonce: crypto.randomBytes(8).toString('hex'),
     })
   ).toString('base64url');
@@ -287,9 +324,20 @@ function verifySessionToken(token: string): boolean {
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       role?: string;
+      iat?: number;
       exp?: number;
     };
-    return decoded.role === 'admin' && typeof decoded.exp === 'number' && decoded.exp > Date.now();
+    if (decoded.role !== 'admin' || typeof decoded.exp !== 'number' || decoded.exp <= Date.now()) {
+      return false;
+    }
+    const stored = readStoredAuth();
+    if (stored && typeof decoded.iat === 'number') {
+      const updatedMs = Date.parse(stored.updatedAt);
+      if (Number.isFinite(updatedMs) && decoded.iat < updatedMs) {
+        return false;
+      }
+    }
+    return true;
   } catch {
     return false;
   }
@@ -358,6 +406,7 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
   app.use('/uploads', express.static(UPLOADS_DIR, { fallthrough: true }));
 
@@ -446,6 +495,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/setup', express.json({ limit: '16kb' }), (req: Request, res: Response) => {
+    if (isLoginRateLimited(req)) {
+      res.status(429).json({ error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+      return;
+    }
     const envManaged = (process.env.ADMIN_PASSCODE || '').trim().length > 0;
     if (envManaged || readStoredAuth() !== null) {
       res.status(409).json({ error: 'A senha de administrador já foi configurada.' });
@@ -457,21 +510,28 @@ async function startServer() {
       return;
     }
     saveStoredAuth(password);
+    clearLoginFailures(req);
     const token = signSessionToken();
     res.json({ token });
   });
 
   app.post('/api/admin/login', express.json({ limit: '16kb' }), (req: Request, res: Response) => {
+    if (isLoginRateLimited(req)) {
+      res.status(429).json({ error: 'Muitas tentativas incorretas. Aguarde alguns minutos e tente novamente.' });
+      return;
+    }
     const envManaged = (process.env.ADMIN_PASSCODE || '').trim().length > 0;
     if (!envManaged && readStoredAuth() === null) {
-      res.status(400).json({ error: 'Crie sua senha de administrador primeiro.' });
+      res.status(400).json({ error: 'Senha de administrador ainda não configurada no servidor.' });
       return;
     }
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
     if (!password || !verifyPassword(password)) {
+      recordLoginFailure(req);
       res.status(401).json({ error: 'Senha incorreta.' });
       return;
     }
+    clearLoginFailures(req);
     const token = signSessionToken();
     res.json({ token });
   });
