@@ -13,6 +13,7 @@ import {
 } from '../data/projectBookData';
 import {
   fetchPollCounts,
+  INITIAL_POLL_BASELINE,
   submitContactMessage,
   submitPollVote,
 } from '../firebase';
@@ -60,13 +61,9 @@ export const PollAndContactSection: React.FC<PollAndContactSectionProps> = ({
   );
 
   // Poll State
-  const [counts, setCounts] = useState<PollCounts>({
-    excelente: 0,
-    muito_bom: 0,
-    inovador: 0,
-    quero_contratar: 0,
-    total: 0,
-  });
+  const [counts, setCounts] = useState<PollCounts>(() => ({
+    ...INITIAL_POLL_BASELINE,
+  }));
   const [votedOption, setVotedOption] = useState<PollOptionKey | null>(() => {
     try {
       const saved = localStorage.getItem(POLL_STORAGE_KEY) as PollOptionKey | null;

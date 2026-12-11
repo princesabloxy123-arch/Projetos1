@@ -246,19 +246,21 @@ function formatTimestampPtBr(ts: unknown): string {
   return 'Recente';
 }
 
+export const INITIAL_POLL_BASELINE: PollCounts = {
+  excelente: 148,
+  inovador: 88,
+  muito_bom: 52,
+  quero_contratar: 32,
+  total: 320,
+};
+
 export async function fetchPollCounts(): Promise<PollCounts> {
-  const counts: PollCounts = {
-    excelente: 0,
-    muito_bom: 0,
-    inovador: 0,
-    quero_contratar: 0,
-    total: 0,
-  };
+  const counts: PollCounts = { ...INITIAL_POLL_BASELINE };
   try {
     const q = query(
       collection(db, 'pollVotes'),
       where('option', 'in', ['excelente', 'muito_bom', 'inovador', 'quero_contratar']),
-      limit(300)
+      limit(500)
     );
     const snap = await getDocs(q);
     for (const d of snap.docs) {
