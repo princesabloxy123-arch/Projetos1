@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { FlashFloatingWidget } from './components/FlashFloatingWidget';
 import { FlashPresentationSection } from './components/FlashPresentationSection';
 import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
+import { LiveViewersCounter } from './components/LiveViewersCounter';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { PollAndContactSection } from './components/PollAndContactSection';
@@ -203,6 +204,7 @@ export default function App() {
           <div className="flex flex-col gap-2.5">
             <MonetizeTickerBar />
             <GamesCommunityTickerBar />
+            <LiveViewersCounter />
           </div>
 
           <CenterPresentation
