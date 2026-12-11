@@ -4,6 +4,7 @@ import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
 import { ClientChatWidget } from './components/ClientChatWidget';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FlashFloatingWidget } from './components/FlashFloatingWidget';
 import { FlashPresentationSection } from './components/FlashPresentationSection';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
@@ -139,6 +140,10 @@ export default function App() {
           data.videoUrl ||
           DEFAULT_PORTFOLIO_CONFIG.videoUrl,
         videoTitle: serverData?.videoTitle || data.videoTitle,
+        projects:
+          Array.isArray(serverData?.projects) && serverData.projects.length > 0
+            ? enrichAndMergeShowcaseProjects(serverData.projects)
+            : data.projects,
       };
       setConfig(merged);
       writeCachedConfig(merged);
@@ -215,8 +220,6 @@ export default function App() {
 
           <FlashPresentationSection
             projects={config.projects}
-            selectedProjectId={flashProjectId}
-            openSignal={flashOpenSignal}
             viewerPaused={Boolean(expandedProject)}
             onExpandProject={handleExpandProject}
             onStartChatWithProject={handleStartChatWithProject}
@@ -269,6 +272,13 @@ export default function App() {
             </div>
           </div>
         </footer>
+
+        <FlashFloatingWidget
+          projects={config.projects}
+          selectedProjectId={flashProjectId}
+          openSignal={flashOpenSignal}
+          viewerPaused={Boolean(expandedProject)}
+        />
 
         <ClientChatWidget
           projects={config.projects}

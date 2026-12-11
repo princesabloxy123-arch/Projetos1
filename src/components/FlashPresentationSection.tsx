@@ -24,6 +24,7 @@ interface FlashPresentationSectionProps {
   selectedProjectId?: string | null;
   openSignal?: number;
   viewerPaused?: boolean;
+  onPlayingChange?: (playing: boolean) => void;
   onExpandProject: (project: ProjectItem) => void;
   onStartChatWithProject: (projectTitle: string) => void;
 }
@@ -51,6 +52,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
   selectedProjectId,
   openSignal = 0,
   viewerPaused = false,
+  onPlayingChange,
   onExpandProject,
   onStartChatWithProject,
 }) => {
@@ -134,13 +136,17 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
     ];
   }, [activeBook, activeProject]);
 
-  // Stop audio cleanly on unmount or when a modal/lightbox opens
+  // Stop audio cleanly on unmount or when a modal/lightbox or floating flash opens
   useEffect(() => {
     if (viewerPaused && isPlaying) {
       setIsPlaying(false);
       engineRef.current?.stop();
     }
   }, [viewerPaused, isPlaying]);
+
+  useEffect(() => {
+    onPlayingChange?.(isPlaying);
+  }, [isPlaying, onPlayingChange]);
 
   useEffect(() => {
     return () => {
@@ -179,25 +185,41 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
     engine.setMuted(mutedRef.current);
     engine.setVolume(volumeRef.current);
     engine.start(targetBook.cinemaMood);
+    engine.playMovementCue(resolvedIdx, targetBook.cinemaMood, 'project');
 
     sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [openSignal, selectedProjectId, visibleProjects, getEngine]);
 
-  // Advance scene automatically while playing
+  const sceneIndexRef = useRef(sceneIndex);
+  const activeIndexRef = useRef(activeIndex);
+  sceneIndexRef.current = sceneIndex;
+  activeIndexRef.current = activeIndex;
+
+  // Advance scenes and automatically move through all visible projects while playing
   useEffect(() => {
-    if (!isPlaying || scenes.length === 0) return;
+    if (!isPlaying || scenes.length === 0 || visibleProjects.length === 0) return;
 
     const timer = window.setInterval(() => {
-      setSceneIndex((prev) => {
-        if (prev + 1 < scenes.length) {
-          return prev + 1;
-        }
-        return 0;
-      });
+      const currScene = sceneIndexRef.current;
+      const currProjIdx = activeIndexRef.current;
+
+      if (currScene + 1 < scenes.length) {
+        const currProj = visibleProjects[currProjIdx] ?? visibleProjects[0];
+        const currBook = resolveProjectBookEntry(currProj);
+        setSceneIndex(currScene + 1);
+        getEngine().playMovementCue(currProjIdx, currBook.cinemaMood, 'slide');
+      } else {
+        const nextProjIdx = (currProjIdx + 1) % visibleProjects.length;
+        const nextProj = visibleProjects[nextProjIdx] ?? visibleProjects[0];
+        const nextBook = resolveProjectBookEntry(nextProj);
+        setActiveIndex(nextProjIdx);
+        setSceneIndex(0);
+        getEngine().playMovementCue(nextProjIdx, nextBook.cinemaMood, 'project');
+      }
     }, SCENE_DURATION_MS);
 
     return () => window.clearInterval(timer);
-  }, [isPlaying, scenes.length, activeIndex]);
+  }, [isPlaying, scenes.length, visibleProjects, getEngine]);
 
   const selectProjectAt = useCallback(
     (nextIdx: number) => {
@@ -209,7 +231,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
       if (isPlaying) {
         const nextProj = visibleProjects[bounded];
         const nextBook = resolveProjectBookEntry(nextProj);
-        getEngine().start(nextBook.cinemaMood);
+        getEngine().playMovementCue(bounded, nextBook.cinemaMood, 'project');
       }
     },
     [visibleProjects, isPlaying, getEngine]

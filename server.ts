@@ -476,12 +476,29 @@ async function startServer() {
     res.json({ token });
   });
 
+  app.post('/api/admin/change-password', requireAdmin, express.json({ limit: '16kb' }), (req: Request, res: Response) => {
+    const envManaged = (process.env.ADMIN_PASSCODE || '').trim().length > 0;
+    if (envManaged) {
+      res.status(409).json({
+        error: 'A senha está definida pela variável de ambiente ADMIN_PASSCODE nas configurações do servidor.',
+      });
+      return;
+    }
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword.trim() : '';
+    if (newPassword.length < 4 || newPassword.length > 128) {
+      res.status(400).json({ error: 'A nova senha deve ter entre 4 e 128 caracteres.' });
+      return;
+    }
+    saveStoredAuth(newPassword);
+    res.json({ ok: true });
+  });
+
   app.put('/api/admin/config', requireAdmin, express.json({ limit: '512kb' }), (req: Request, res: Response) => {
     const body = req.body as Partial<PortfolioConfig>;
     const current = readPortfolio();
 
     const sanitizedProjects: ProjectItem[] = Array.isArray(body.projects)
-      ? body.projects.slice(0, 40).map((item, index) => {
+      ? body.projects.slice(0, 100).map((item, index) => {
           const validUrl = sanitizeUrl(item?.url, false);
           return {
             id: sanitizeText(item?.id, 64, `proj-${Date.now()}-${index}`),

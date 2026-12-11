@@ -85,6 +85,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [authError, setAuthError] = useState('');
   const [authInfoMessage, setAuthInfoMessage] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
+  const [serverAuthStatus, setServerAuthStatus] = useState<{
+    checked: boolean;
+    configured: boolean;
+    envManaged: boolean;
+  }>({ checked: false, configured: true, envManaged: false });
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
   const [emailVerifiedFlag, setEmailVerifiedFlag] = useState(Boolean(auth.currentUser?.emailVerified));
 
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
@@ -181,6 +188,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     setSaveMessage('');
     setSaveError('');
 
+    fetch('/api/admin/status', { cache: 'no-store' })
+      .then(async (res) => {
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          const data = (await res.json()) as { configured?: boolean; envManaged?: boolean };
+          setServerAuthStatus({
+            checked: true,
+            configured: Boolean(data.configured),
+            envManaged: Boolean(data.envManaged),
+          });
+        }
+      })
+      .catch(() => {
+        setServerAuthStatus({ checked: true, configured: true, envManaged: false });
+      });
+
     if (hasWorkspaceAccess) {
       void loadAnalytics();
     }
@@ -236,7 +259,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       let serverWrongPassword = false;
 
       try {
-        const res = await fetch('/api/admin/login', {
+        const endpoint =
+          serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
+            ? '/api/admin/setup'
+            : '/api/admin/login';
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password: passwordInput }),
@@ -247,6 +274,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             const payload = (await res.json()) as { token?: string };
             if (payload.token) {
               setExpressToken(payload.token);
+              setServerAuthStatus((prev) => ({ ...prev, configured: true }));
               try {
                 sessionStorage.setItem(EXPRESS_TOKEN_KEY, payload.token);
               } catch {
@@ -773,10 +801,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             >
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Acesso Restrito
+                  {serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
+                    ? 'Definir Senha Inicial'
+                    : 'Acesso Restrito'}
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Digite a senha para enviar vídeo de apresentação, editar projetos e configurar a vitrine.
+                  {serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
+                    ? 'Escolha a senha administrativa para proteger o envio de vídeo e a publicação de projetos.'
+                    : 'Digite a senha para enviar vídeo de apresentação, editar projetos e configurar a vitrine.'}
                 </p>
               </div>
 
@@ -807,7 +839,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 disabled={authLoading}
                 className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
               >
-                {authLoading ? 'Verificando...' : 'Entrar com Senha'}
+                {authLoading
+                  ? 'Verificando...'
+                  : serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
+                  ? 'Salvar Senha e Entrar'
+                  : 'Entrar com Senha'}
               </button>
 
               <button
@@ -1165,6 +1201,68 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
               {activeTab === 'projects' && (
                 <div className="space-y-6">
+                  {expressToken && !serverAuthStatus.envManaged && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
+                      <div className="text-xs text-zinc-300">
+                        <span className="font-semibold text-white">Senha do painel:</span>{' '}
+                        <span className="text-zinc-400">
+                          altere quando quiser para proteger a postagem de projetos.
+                        </span>
+                      </div>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const nextPw = newAdminPassword.trim();
+                          if (nextPw.length < 4) {
+                            setSaveError('A nova senha deve ter pelo menos 4 caracteres.');
+                            return;
+                          }
+                          setChangingPassword(true);
+                          setSaveError('');
+                          setSaveMessage('');
+                          try {
+                            const res = await fetch('/api/admin/change-password', {
+                              method: 'POST',
+                              headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: `Bearer ${expressToken}`,
+                              },
+                              body: JSON.stringify({ newPassword: nextPw }),
+                            });
+                            const data = await parseJsonSafe<{ ok?: boolean; error?: string }>(res);
+                            if (!res.ok) {
+                              setSaveError(data?.error || 'Não foi possível alterar a senha.');
+                            } else {
+                              setNewAdminPassword('');
+                              setSaveMessage('Senha do painel atualizada com sucesso!');
+                              window.setTimeout(() => setSaveMessage(''), 3000);
+                            }
+                          } catch {
+                            setSaveError('Erro de conexão ao atualizar a senha.');
+                          } finally {
+                            setChangingPassword(false);
+                          }
+                        }}
+                        className="flex items-center gap-2"
+                      >
+                        <input
+                          type="password"
+                          value={newAdminPassword}
+                          onChange={(e) => setNewAdminPassword(e.target.value)}
+                          placeholder="Nova senha (mín. 4 caracteres)"
+                          className="w-44 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={changingPassword}
+                          className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white disabled:opacity-60 whitespace-nowrap"
+                        >
+                          {changingPassword ? 'Salvando...' : 'Alterar Senha'}
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
                   {/* Add Project Form */}
                   <form
                     onSubmit={handleAddProject}
