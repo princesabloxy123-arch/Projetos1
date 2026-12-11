@@ -6,6 +6,7 @@ import { ClientChatWidget } from './components/ClientChatWidget';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FlashFloatingWidget } from './components/FlashFloatingWidget';
 import { FlashPresentationSection } from './components/FlashPresentationSection';
+import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { PollAndContactSection } from './components/PollAndContactSection';
@@ -199,7 +200,10 @@ export default function App() {
             onOpenFlash={handleOpenFlash}
           />
 
-          <MonetizeTickerBar />
+          <div className="flex flex-col gap-2.5">
+            <MonetizeTickerBar />
+            <GamesCommunityTickerBar />
+          </div>
 
           <CenterPresentation
             config={config}

@@ -131,8 +131,30 @@
   will-change: transform;
 }
 
-.group:hover .animate-marquee-ticker {
+.animate-marquee-ticker-slow {
+  animation: marquee-ticker 46s linear infinite;
+  will-change: transform;
+}
+
+.group:hover .animate-marquee-ticker,
+.group:hover .animate-marquee-ticker-slow {
   animation-play-state: paused;
+}
+
+@keyframes blue-beacon-glow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.35);
+  }
+}
+
+.animate-blue-beacon {
+  animation: blue-beacon-glow 2s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes flash-stage-enter {
@@ -171,6 +193,8 @@
   .animate-kenburns-b,
   .animate-eq-bar,
   .animate-marquee-ticker,
+  .animate-marquee-ticker-slow,
+  .animate-blue-beacon,
   .animate-flash-stage-enter,
   .animate-flash-progress {
     animation: none;
