@@ -87,9 +87,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [authLoading, setAuthLoading] = useState(false);
   const [serverAuthStatus, setServerAuthStatus] = useState<{
     checked: boolean;
+    backendReachable: boolean;
     configured: boolean;
     envManaged: boolean;
-  }>({ checked: false, configured: true, envManaged: false });
+  }>({ checked: false, backendReachable: true, configured: true, envManaged: false });
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
   const [emailVerifiedFlag, setEmailVerifiedFlag] = useState(Boolean(auth.currentUser?.emailVerified));
@@ -161,7 +162,9 @@ export const AdminModal: React.FC<AdminModalProps> = ({
     Boolean(user) && user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   const isAdminUser = isMatchingAdminEmail && emailVerifiedFlag;
-  const hasWorkspaceAccess = isAdminUser || Boolean(expressToken);
+  const hasWorkspaceAccess = serverAuthStatus.backendReachable
+    ? isAdminUser && Boolean(expressToken)
+    : isAdminUser;
 
   const loadAnalytics = useCallback(async () => {
     if (!hasWorkspaceAccess) return;
@@ -221,13 +224,26 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           const data = (await res.json()) as { configured?: boolean; envManaged?: boolean };
           setServerAuthStatus({
             checked: true,
+            backendReachable: true,
             configured: Boolean(data.configured),
             envManaged: Boolean(data.envManaged),
+          });
+        } else {
+          setServerAuthStatus({
+            checked: true,
+            backendReachable: false,
+            configured: true,
+            envManaged: false,
           });
         }
       })
       .catch(() => {
-        setServerAuthStatus({ checked: true, configured: true, envManaged: false });
+        setServerAuthStatus({
+          checked: true,
+          backendReachable: false,
+          configured: true,
+          envManaged: false,
+        });
       });
 
     if (hasWorkspaceAccess) {
@@ -316,14 +332,21 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
       if (unlockedByServer) {
         setPasswordInput('');
-        // Also attempt Firebase Auth quietly in case Email/Password matches ADMIN_EMAIL
+        if (isAdminUser) {
+          setAuthInfoMessage('');
+          return;
+        }
+        // Try Firebase Email/Password quietly for ADMIN_EMAIL, or prompt Google verification if needed
         try {
           const cred = await signInWithEmailAndPassword(auth, ADMIN_EMAIL, trimmedPassword);
           if (cred.user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+            setUser(cred.user);
             setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
           }
         } catch {
-          // Express server session already unlocked the editor
+          setAuthInfoMessage(
+            `Senha validada! Agora clique em "Confirmar E-mail Oficial (Google)" com ${ADMIN_EMAIL} para liberar a postagem.`
+          );
         }
         return;
       }
@@ -392,6 +415,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
       }
       setUser(cred.user);
       setEmailVerifiedFlag(Boolean(cred.user.emailVerified));
+      if (cred.user.emailVerified && serverAuthStatus.backendReachable && !expressToken) {
+        setAuthInfoMessage(
+          'E-mail oficial verificado! Agora digite a senha de administrador para liberar a postagem.'
+        );
+      }
     } catch {
       setAuthError('Não foi possível concluir o login com o e-mail do Firebase.');
     } finally {
@@ -876,76 +904,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         </div>
 
         {/* Auth Gate OR Admin Workspace */}
-        {!authReady && !expressToken ? (
+        {!authReady || !serverAuthStatus.checked ? (
           <div className="flex flex-1 items-center justify-center p-10 text-xs text-zinc-400">
             Verificando sessão...
           </div>
-        ) : !hasWorkspaceAccess && !user ? (
-          <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
-            <form
-              onSubmit={handlePasswordSignIn}
-              className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4"
-            >
-              <div className="space-y-1.5">
-                <h3 className="font-display text-lg font-semibold text-white">
-                  Acesso Exclusivo para Postar
-                </h3>
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  Entre somente com o e-mail do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) ou com a senha de administrador.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={authLoading}
-                onClick={handleGoogleSignIn}
-                className="w-full rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white disabled:opacity-60"
-              >
-                Entrar com E-mail do Projeto (Google)
-              </button>
-
-              <div className="flex items-center gap-3 text-[11px] text-zinc-500">
-                <span className="h-px flex-1 bg-zinc-800" />
-                <span>ou entre com a senha</span>
-                <span className="h-px flex-1 bg-zinc-800" />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-                  Senha de administrador
-                </label>
-                <input
-                  type="password"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Digite a senha de acesso"
-                  required
-                  autoFocus
-                  className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              {authInfoMessage && (
-                <p className="text-xs font-medium text-emerald-400">{authInfoMessage}</p>
-              )}
-              {authError && (
-                <p className="text-xs font-medium text-rose-400">{authError}</p>
-              )}
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
-              >
-                {authLoading
-                  ? 'Verificando...'
-                  : serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
-                  ? 'Salvar Senha e Entrar'
-                  : 'Entrar com Senha'}
-              </button>
-            </form>
-          </div>
-        ) : !hasWorkspaceAccess && !isMatchingAdminEmail ? (
+        ) : user && !isMatchingAdminEmail ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
@@ -953,7 +916,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   Conta não autorizada
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Somente o e-mail oficial do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) ou a senha administrativa podem acessar este painel.
+                  Somente o e-mail oficial do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) junto com a senha de administrador podem acessar esta área.
                 </p>
               </div>
 
@@ -967,17 +930,121 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               </button>
             </div>
           </div>
-        ) : !hasWorkspaceAccess && !isAdminUser ? (
+        ) : !hasWorkspaceAccess ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
-            <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
+            <form
+              onSubmit={handlePasswordSignIn}
+              className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4"
+            >
               <div className="space-y-1.5">
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Confirmação necessária
+                  Acesso Exclusivo para Postar
                 </h3>
                 <p className="text-xs leading-relaxed text-zinc-400">
-                  Para liberar as alterações no Firebase, confirme uma única vez o e-mail de segurança.
+                  Tanto para <strong className="text-sky-300">App de Jogos</strong> quanto para <strong className="text-zinc-200">outras plataformas</strong>, é obrigatório confirmar o e-mail oficial (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) e a senha de administrador.
                 </p>
               </div>
+
+              {/* Etapa 1: E-mail Oficial Firebase */}
+              <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-300">
+                  <span>1. E-mail Oficial do Projeto</span>
+                  {isAdminUser ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                      <Check className="h-3.5 w-3.5" />
+                      Verificado
+                    </span>
+                  ) : isMatchingAdminEmail ? (
+                    <span className="text-amber-300">Confirmação pendente</span>
+                  ) : (
+                    <span className="text-zinc-500">Obrigatório</span>
+                  )}
+                </div>
+
+                {isAdminUser ? (
+                  <p className="font-mono text-xs text-emerald-300 truncate">
+                    {user?.email}
+                  </p>
+                ) : isMatchingAdminEmail ? (
+                  <div className="space-y-2">
+                    <p className="text-[11px] text-zinc-400">
+                      Confirme o link enviado para {user?.email}.
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSendVerification}
+                        disabled={authLoading}
+                        className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+                      >
+                        Enviar confirmação
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRefreshVerification}
+                        disabled={authLoading}
+                        className="flex-1 rounded-lg bg-zinc-100 px-3 py-2 text-[11px] font-semibold text-zinc-950 hover:bg-white disabled:opacity-60"
+                      >
+                        Já confirmei
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={authLoading}
+                    onClick={handleGoogleSignIn}
+                    className="w-full rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                  >
+                    Confirmar E-mail Oficial (Google)
+                  </button>
+                )}
+              </div>
+
+              {/* Etapa 2: Senha de Administrador */}
+              {serverAuthStatus.backendReachable && (
+                <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-300">
+                    <span>2. Senha de Administrador</span>
+                    {expressToken ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                        <Check className="h-3.5 w-3.5" />
+                        Confirmada
+                      </span>
+                    ) : (
+                      <span className="text-zinc-500">Obrigatória</span>
+                    )}
+                  </div>
+
+                  {!expressToken && (
+                    <div className="space-y-2.5">
+                      <input
+                        type="password"
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        placeholder="Digite a senha de administrador"
+                        required
+                        autoFocus={isAdminUser}
+                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={authLoading}
+                        className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
+                      >
+                        {authLoading
+                          ? 'Verificando...'
+                          : serverAuthStatus.checked && !serverAuthStatus.configured && !serverAuthStatus.envManaged
+                          ? 'Salvar Senha e Confirmar'
+                          : isAdminUser
+                          ? 'Confirmar Senha e Liberar Painel'
+                          : 'Confirmar Senha'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {authInfoMessage && (
                 <p className="text-xs font-medium text-emerald-400">{authInfoMessage}</p>
@@ -985,26 +1052,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               {authError && (
                 <p className="text-xs font-medium text-rose-400">{authError}</p>
               )}
-
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  onClick={handleSendVerification}
-                  disabled={authLoading}
-                  className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
-                >
-                  Enviar link de confirmação
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRefreshVerification}
-                  disabled={authLoading}
-                  className="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-60"
-                >
-                  Já confirmei, continuar
-                </button>
-              </div>
-            </div>
+            </form>
           </div>
         ) : (
           <>
