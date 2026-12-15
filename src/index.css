@@ -31,29 +31,29 @@
   display: none;
 }
 
-/* Custom sleek dark scrollbar */
+/* Custom sleek light scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #f4f4f5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
+  background: #d4d4d8;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: #a1a1aa;
 }
 
 .reviews-scrollbar {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 #09090b;
+  scrollbar-color: #cbd5e1 #f4f4f5;
 }
 
 .reviews-scrollbar::-webkit-scrollbar {
@@ -61,24 +61,24 @@
 }
 
 .reviews-scrollbar::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #f4f4f5;
   border-radius: 9999px;
 }
 
 .reviews-scrollbar::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: #cbd5e1;
   border-radius: 9999px;
-  border: 2px solid #09090b;
+  border: 2px solid #f4f4f5;
 }
 
 .reviews-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #10b981;
+  background: #059669;
 }
 
 .games-scrollbar {
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #38bdf8 #09090b;
+  scrollbar-color: #0284c7 #f0f9ff;
 }
 
 .games-scrollbar::-webkit-scrollbar {
@@ -86,18 +86,18 @@
 }
 
 .games-scrollbar::-webkit-scrollbar-track {
-  background: #09090b;
+  background: #f0f9ff;
   border-radius: 9999px;
 }
 
 .games-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.55);
+  background: rgba(2, 132, 199, 0.55);
   border-radius: 9999px;
-  border: 1.5px solid #09090b;
+  border: 1.5px solid #f0f9ff;
 }
 
 .games-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: #0284c7;
 }
 
 @keyframes kenburns-pan-left {
@@ -182,35 +182,9 @@
   will-change: transform, opacity;
 }
 
-@keyframes flash-stage-enter {
-  0% {
-    opacity: 0;
-    transform: translate3d(18px, 0, 0) scale(0.985);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes flash-progress-bar {
-  0% {
-    transform: scaleX(0);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-.animate-flash-stage-enter {
-  animation: flash-stage-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  will-change: transform, opacity;
-}
-
-.animate-flash-progress {
-  transform-origin: left center;
-  animation: flash-progress-bar linear forwards;
-  will-change: transform;
+.below-fold-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -219,9 +193,7 @@
   .animate-eq-bar,
   .animate-marquee-ticker,
   .animate-marquee-ticker-slow,
-  .animate-blue-beacon,
-  .animate-flash-stage-enter,
-  .animate-flash-progress {
+  .animate-blue-beacon {
     animation: none;
     transform: none;
   }

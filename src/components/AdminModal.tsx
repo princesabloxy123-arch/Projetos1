@@ -862,21 +862,21 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-3 sm:p-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Painel Administrativo"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950"
+        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-900/80 px-5 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-zinc-200 bg-zinc-50 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Lock className="h-4 w-4 text-emerald-400" />
-            <h2 className="font-display text-base font-semibold text-white">
+            <Lock className="h-4 w-4 text-emerald-700" />
+            <h2 className="font-display text-base font-semibold text-zinc-950">
               Painel Administrativo
             </h2>
           </div>
@@ -886,7 +886,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:text-zinc-950 whitespace-nowrap shrink-0"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Bloquear</span>
@@ -895,7 +895,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
               aria-label="Fechar painel"
             >
               <X className="h-4 w-4" />
@@ -905,25 +905,25 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
         {/* Auth Gate OR Admin Workspace */}
         {!authReady || !serverAuthStatus.checked ? (
-          <div className="flex flex-1 items-center justify-center p-10 text-xs text-zinc-400">
+          <div className="flex flex-1 items-center justify-center p-10 text-xs text-zinc-600">
             Verificando sessão...
           </div>
         ) : user && !isMatchingAdminEmail ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
-            <div className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4 text-center">
+            <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-zinc-50 p-6 space-y-4 text-center">
               <div className="space-y-1.5">
-                <h3 className="font-display text-lg font-semibold text-white">
+                <h3 className="font-display text-lg font-semibold text-zinc-950">
                   Conta não autorizada
                 </h3>
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  Somente o e-mail oficial do projeto Firebase (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) junto com a senha de administrador podem acessar esta área.
+                <p className="text-xs leading-relaxed text-zinc-600">
+                  Somente o e-mail oficial do projeto Firebase (<span className="font-mono text-emerald-700">{ADMIN_EMAIL}</span>) junto com a senha de administrador podem acessar esta área.
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-white"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800"
               >
                 <LogOut className="h-4 w-4" />
                 <span>Voltar e Entrar Corretamente</span>
@@ -934,40 +934,40 @@ export const AdminModal: React.FC<AdminModalProps> = ({
           <div className="flex flex-1 items-center justify-center overflow-y-auto p-6 sm:p-10">
             <form
               onSubmit={handlePasswordSignIn}
-              className="w-full max-w-md rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4"
+              className="w-full max-w-md rounded-xl border border-zinc-200 bg-zinc-50 p-6 space-y-4"
             >
               <div className="space-y-1.5">
-                <h3 className="font-display text-lg font-semibold text-white">
+                <h3 className="font-display text-lg font-semibold text-zinc-950">
                   Acesso Exclusivo para Postar
                 </h3>
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  Tanto para <strong className="text-sky-300">App de Jogos</strong> quanto para <strong className="text-zinc-200">outras plataformas</strong>, é obrigatório confirmar o e-mail oficial (<span className="font-mono text-emerald-300">{ADMIN_EMAIL}</span>) e a senha de administrador.
+                <p className="text-xs leading-relaxed text-zinc-600">
+                  Tanto para <strong className="text-sky-700">App de Jogos</strong> quanto para <strong className="text-zinc-900">outras plataformas</strong>, é obrigatório confirmar o e-mail oficial (<span className="font-mono text-emerald-700">{ADMIN_EMAIL}</span>) e a senha de administrador.
                 </p>
               </div>
 
               {/* Etapa 1: E-mail Oficial Firebase */}
-              <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-300">
+              <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-700">
                   <span>1. E-mail Oficial do Projeto</span>
                   {isAdminUser ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                       <Check className="h-3.5 w-3.5" />
                       Verificado
                     </span>
                   ) : isMatchingAdminEmail ? (
-                    <span className="text-amber-300">Confirmação pendente</span>
+                    <span className="text-amber-700">Confirmação pendente</span>
                   ) : (
                     <span className="text-zinc-500">Obrigatório</span>
                   )}
                 </div>
 
                 {isAdminUser ? (
-                  <p className="font-mono text-xs text-emerald-300 truncate">
+                  <p className="font-mono text-xs text-emerald-700 truncate">
                     {user?.email}
                   </p>
                 ) : isMatchingAdminEmail ? (
                   <div className="space-y-2">
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-zinc-600">
                       Confirme o link enviado para {user?.email}.
                     </p>
                     <div className="flex gap-2">
@@ -975,7 +975,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         type="button"
                         onClick={handleSendVerification}
                         disabled={authLoading}
-                        className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+                        className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
                         Enviar confirmação
                       </button>
@@ -983,7 +983,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         type="button"
                         onClick={handleRefreshVerification}
                         disabled={authLoading}
-                        className="flex-1 rounded-lg bg-zinc-100 px-3 py-2 text-[11px] font-semibold text-zinc-950 hover:bg-white disabled:opacity-60"
+                        className="flex-1 rounded-lg bg-zinc-900 px-3 py-2 text-[11px] font-semibold text-white hover:bg-zinc-800 disabled:opacity-60"
                       >
                         Já confirmei
                       </button>
@@ -994,7 +994,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     type="button"
                     disabled={authLoading}
                     onClick={handleGoogleSignIn}
-                    className="w-full rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-4 py-2.5 text-xs font-semibold text-emerald-200 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white disabled:opacity-60"
+                    className="w-full rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white disabled:opacity-60"
                   >
                     Confirmar E-mail Oficial (Google)
                   </button>
@@ -1003,11 +1003,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
               {/* Etapa 2: Senha de Administrador */}
               {serverAuthStatus.backendReachable && (
-                <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-300">
+                <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-3">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-zinc-700">
                     <span>2. Senha de Administrador</span>
                     {expressToken ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                         <Check className="h-3.5 w-3.5" />
                         Confirmada
                       </span>
@@ -1025,13 +1025,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         placeholder="Digite a senha de administrador"
                         required
                         autoFocus={isAdminUser}
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
                       />
 
                       <button
                         type="submit"
                         disabled={authLoading}
-                        className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
+                        className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                       >
                         {authLoading
                           ? 'Verificando...'
@@ -1047,24 +1047,24 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               )}
 
               {authInfoMessage && (
-                <p className="text-xs font-medium text-emerald-400">{authInfoMessage}</p>
+                <p className="text-xs font-medium text-emerald-700">{authInfoMessage}</p>
               )}
               {authError && (
-                <p className="text-xs font-medium text-rose-400">{authError}</p>
+                <p className="text-xs font-medium text-rose-600">{authError}</p>
               )}
             </form>
           </div>
         ) : (
           <>
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto border-b border-zinc-800 bg-zinc-950 px-5 py-2.5">
+            <div className="flex items-center gap-2 overflow-x-auto border-b border-zinc-200 bg-zinc-50 px-5 py-2.5">
               <button
                 type="button"
                 onClick={() => setActiveTab('video')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'video'
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950'
                 }`}
               >
                 <Film className="h-3.5 w-3.5" />
@@ -1076,8 +1076,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 onClick={() => setActiveTab('projects')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'projects'
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950'
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
@@ -1089,11 +1089,15 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 onClick={() => setActiveTab('games')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'games'
-                    ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
-                    : 'text-zinc-400 hover:text-sky-300'
+                    ? 'bg-sky-600 text-white'
+                    : 'border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
                 }`}
               >
-                <Gamepad2 className="h-3.5 w-3.5 text-sky-400" />
+                <Gamepad2
+                  className={`h-3.5 w-3.5 ${
+                    activeTab === 'games' ? 'text-white' : 'text-sky-600'
+                  }`}
+                />
                 <span>App de Jogos ({sortedGameProjects.length})</span>
               </button>
 
@@ -1102,8 +1106,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 onClick={() => setActiveTab('whatsapp')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'whatsapp'
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950'
                 }`}
               >
                 <MessageCircle className="h-3.5 w-3.5" />
@@ -1115,8 +1119,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 onClick={() => setActiveTab('messages')}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'messages'
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950'
                 }`}
               >
                 <Mail className="h-3.5 w-3.5" />
@@ -1131,31 +1135,35 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 }}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   activeTab === 'analytics'
-                    ? 'bg-zinc-800 text-white'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-zinc-900 text-white'
+                    : 'text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950'
                 }`}
               >
-                <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                <Terminal
+                  className={`h-3.5 w-3.5 ${
+                    activeTab === 'analytics' ? 'text-emerald-400' : 'text-emerald-700'
+                  }`}
+                />
                 <span>Acessos & Cliques ({analyticsEvents.length})</span>
               </button>
             </div>
 
             {/* Body */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+            <div className="flex-1 overflow-y-auto bg-white p-5 sm:p-6 space-y-6">
               {loadingAdminData && (
-                <p className="text-xs text-zinc-400">Sincronizando dados com o Firebase...</p>
+                <p className="text-xs text-zinc-600">Sincronizando dados com o Firebase...</p>
               )}
 
               {activeTab === 'video' && (
                 <div className="space-y-6">
                   {/* Video URL Selection + Upload */}
-                  <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <h3 className="font-display text-sm font-semibold text-white">
+                        <h3 className="font-display text-sm font-semibold text-zinc-950">
                           Vídeo de Apresentação na Vitrine
                         </h3>
-                        <p className="mt-0.5 text-xs text-zinc-400">
+                        <p className="mt-0.5 text-xs text-zinc-600">
                           Cole o link de um vídeo do YouTube, Vimeo ou MP4 direto, ou envie um vídeo do seu aparelho.
                         </p>
                       </div>
@@ -1164,7 +1172,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setDraft({ ...draft, videoUrl: '' })}
-                          className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/40"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:border-rose-300 hover:bg-rose-50"
                         >
                           <Trash2 className="h-3 w-3" />
                           <span>Remover vídeo</span>
@@ -1174,7 +1182,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           URL do Vídeo (YouTube, Vimeo ou link direto MP4)
                         </label>
                         <input
@@ -1182,12 +1190,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           value={draft.videoUrl}
                           onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value })}
                           placeholder="https://youtube.com/watch?v=... ou https://.../video.mp4"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           Título na barra do vídeo
                         </label>
                         <input
@@ -1195,14 +1203,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           value={draft.videoTitle}
                           onChange={(e) => setDraft({ ...draft, videoTitle: e.target.value })}
                           placeholder="Apresentação dos Projetos"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     {expressToken ? (
-                      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/70 p-3">
-                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500">
+                      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-zinc-200 bg-white p-3">
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700">
                           {uploadingVideo ? (
                             <>
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1226,24 +1234,24 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                             className="sr-only"
                           />
                         </label>
-                        <span className="text-[11px] text-zinc-400">
+                        <span className="text-[11px] text-zinc-600">
                           Envie direto do celular ou computador (até 80 MB).
                         </span>
                       </div>
                     ) : (
-                      <p className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-3 py-2.5 text-[11px] text-zinc-400">
+                      <p className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-[11px] text-zinc-600">
                         Para enviar um arquivo de vídeo do aparelho, bloqueie o painel e entre usando sua senha. Se preferir, cole o link do vídeo no campo URL acima.
                       </p>
                     )}
 
-                    <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer pt-1">
+                    <label className="flex items-center gap-2.5 text-xs text-zinc-700 cursor-pointer pt-1">
                       <input
                         type="checkbox"
                         checked={draft.mirrorVideoOnSides}
                         onChange={(e) =>
                           setDraft({ ...draft, mirrorVideoOnSides: e.target.checked })
                         }
-                        className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
+                        className="h-4 w-4 rounded border-zinc-300 bg-white accent-emerald-600"
                       />
                       <span>
                         Exibir vídeo de apresentação em destaque na vitrine
@@ -1252,88 +1260,88 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   </div>
 
                   {/* Brand & Top Description */}
-                  <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4">
-                    <h3 className="font-display text-sm font-semibold text-white">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 space-y-4">
+                    <h3 className="font-display text-sm font-semibold text-zinc-950">
                       Cabeçalho & Descrição em Cima do Vídeo
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           Nome da Marca (Topo)
                         </label>
                         <input
                           type="text"
                           value={draft.brandName}
                           onChange={(e) => setDraft({ ...draft, brandName: e.target.value })}
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           Subtítulo Superior (Destaque)
                         </label>
                         <input
                           type="text"
                           value={draft.topKicker}
                           onChange={(e) => setDraft({ ...draft, topKicker: e.target.value })}
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Título Principal (Acima do Vídeo)
                       </label>
                       <input
                         type="text"
                         value={draft.topTitle}
                         onChange={(e) => setDraft({ ...draft, topTitle: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Descrição em Cima do Vídeo
                       </label>
                       <textarea
                         rows={3}
                         value={draft.topDescription}
                         onChange={(e) => setDraft({ ...draft, topDescription: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   {/* Bottom Description */}
-                  <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4">
-                    <h3 className="font-display text-sm font-semibold text-white">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 space-y-4">
+                    <h3 className="font-display text-sm font-semibold text-zinc-950">
                       Descrição em Baixo do Vídeo
                     </h3>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Título Inferior
                       </label>
                       <input
                         type="text"
                         value={draft.bottomTitle}
                         onChange={(e) => setDraft({ ...draft, bottomTitle: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Texto / Descrição Completa (Abaixo do Vídeo)
                       </label>
                       <textarea
                         rows={4}
                         value={draft.bottomDescription}
                         onChange={(e) => setDraft({ ...draft, bottomDescription: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1343,10 +1351,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               {activeTab === 'projects' && (
                 <div className="space-y-6">
                   {expressToken && !serverAuthStatus.envManaged && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 px-4 py-3">
-                      <div className="text-xs text-zinc-300">
-                        <span className="font-semibold text-white">Senha do painel:</span>{' '}
-                        <span className="text-zinc-400">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+                      <div className="text-xs text-zinc-700">
+                        <span className="font-semibold text-zinc-950">Senha do painel:</span>{' '}
+                        <span className="text-zinc-600">
                           altere quando quiser para proteger a postagem de projetos.
                         </span>
                       </div>
@@ -1391,12 +1399,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           value={newAdminPassword}
                           onChange={(e) => setNewAdminPassword(e.target.value)}
                           placeholder="Nova senha (mín. 4 caracteres)"
-                          className="w-44 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-44 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={changingPassword}
-                          className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white disabled:opacity-60 whitespace-nowrap"
+                          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-600 hover:text-white disabled:opacity-60 whitespace-nowrap"
                         >
                           {changingPassword ? 'Salvando...' : 'Alterar Senha'}
                         </button>
@@ -1407,43 +1415,43 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {/* Add Project Form */}
                   <form
                     onSubmit={handleAddProject}
-                    className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4"
+                    className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 space-y-4"
                   >
-                    <h3 className="font-display text-sm font-semibold text-white">
+                    <h3 className="font-display text-sm font-semibold text-zinc-950">
                       Adicionar Novo Link / Projeto nas Abas
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Nome do Projeto</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Nome do Projeto</label>
                         <input
                           type="text"
                           value={newTitle}
                           onChange={(e) => setNewTitle(e.target.value)}
                           placeholder="Ex: Loja Virtual Moda"
                           required
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Link do Projeto (Site ou Vídeo)</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Link do Projeto (Site ou Vídeo)</label>
                         <input
                           type="text"
                           value={newUrl}
                           onChange={(e) => setNewUrl(e.target.value)}
                           placeholder="https://meu-projeto.vercel.app"
                           required
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Onde exibir</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Onde exibir</label>
                         <select
                           value={newSide}
                           onChange={(e) => setNewSide(e.target.value as ProjectSide)}
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         >
                           <option value="both">Ambos os lados (Esquerda e Direita)</option>
                           <option value="left">Somente Lado Esquerdo</option>
@@ -1455,11 +1463,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <div className="mb-1 flex items-center justify-between gap-2">
-                          <label className="block text-xs text-zinc-300">Categoria</label>
+                          <label className="block text-xs text-zinc-700">Categoria</label>
                           <button
                             type="button"
                             onClick={() => setNewCategory('Jogo / Bet')}
-                            className="text-[10px] font-semibold text-sky-300 hover:text-sky-200"
+                            className="text-[10px] font-semibold text-sky-700 hover:text-sky-900"
                           >
                             Usar &quot;Jogo / Bet&quot;
                           </button>
@@ -1469,16 +1477,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           value={newCategory}
                           onChange={(e) => setNewCategory(e.target.value)}
                           placeholder="Sistema Web, Jogo / Bet..."
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Modo Inicial do Quadro</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Modo Inicial do Quadro</label>
                         <select
                           value={newMode}
                           onChange={(e) => setNewMode(e.target.value as 'live' | 'poster')}
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         >
                           <option value="live">Ao Vivo (Site no Quadro)</option>
                           <option value="poster">Capa (Imagem + Botão Ao Vivo)</option>
@@ -1486,31 +1494,31 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Imagem de Capa (Opcional)</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Imagem de Capa (Opcional)</label>
                         <input
                           type="text"
                           value={newThumb}
                           onChange={(e) => setNewThumb(e.target.value)}
                           placeholder="https://... (opcional)"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs text-zinc-300">Descrição curta</label>
+                      <label className="mb-1 block text-xs text-zinc-700">Descrição curta</label>
                       <input
                         type="text"
                         value={newDesc}
                         onChange={(e) => setNewDesc(e.target.value)}
                         placeholder="Resumo do que o cliente encontra neste projeto"
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
 
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Adicionar à Lista</span>
@@ -1519,12 +1527,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
                   {/* Posted Projects List */}
                   <div className="space-y-3">
-                    <h4 className="font-display text-sm font-semibold text-zinc-200">
+                    <h4 className="font-display text-sm font-semibold text-zinc-900">
                       Projetos e Links Postados ({sortedProjects.length} / 100)
                     </h4>
 
                     {sortedProjects.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center text-xs text-zinc-500">
+                      <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-xs text-zinc-600">
                         Nenhum projeto ou link postado ainda. Use o formulário acima para adicionar.
                       </div>
                     ) : (
@@ -1532,10 +1540,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         {sortedProjects.map((proj, index) => (
                           <div
                             key={proj.id}
-                            className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-3"
+                            className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                              <span className="font-mono text-xs text-zinc-600 tabular-nums">
                                 #{index + 1} ·{' '}
                                 {proj.side === 'both'
                                   ? 'Esquerda e Direita'
@@ -1549,7 +1557,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   type="button"
                                   onClick={() => moveProject(proj.id, -1)}
                                   disabled={index === 0}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-700 hover:text-zinc-950 disabled:opacity-40"
                                   title="Subir"
                                 >
                                   <ArrowUp className="h-3.5 w-3.5" />
@@ -1558,7 +1566,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   type="button"
                                   onClick={() => moveProject(proj.id, 1)}
                                   disabled={index === sortedProjects.length - 1}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-700 hover:text-zinc-950 disabled:opacity-40"
                                   title="Descer"
                                 >
                                   <ArrowDown className="h-3.5 w-3.5" />
@@ -1570,7 +1578,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                       side: e.target.value as ProjectSide,
                                     })
                                   }
-                                  className="h-7 rounded-md border border-zinc-800 bg-zinc-950 px-2 text-[11px] font-medium text-zinc-300 focus:outline-none"
+                                  className="h-7 rounded-md border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-700 focus:outline-none"
                                 >
                                   <option value="both">Ambos os lados</option>
                                   <option value="left">Esquerda</option>
@@ -1581,16 +1589,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   onClick={() =>
                                     updateProject(proj.id, { visible: !proj.visible })
                                   }
-                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950"
                                 >
                                   {proj.visible ? (
                                     <>
-                                      <Eye className="h-3 w-3 text-emerald-400" />
+                                      <Eye className="h-3 w-3 text-emerald-600" />
                                       <span>Visível</span>
                                     </>
                                   ) : (
                                     <>
-                                      <EyeOff className="h-3 w-3 text-zinc-500" />
+                                      <EyeOff className="h-3 w-3 text-zinc-400" />
                                       <span>Oculto</span>
                                     </>
                                   )}
@@ -1598,7 +1606,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => removeProject(proj.id)}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-rose-400 hover:bg-rose-950/40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-rose-600 hover:bg-rose-50"
                                   title="Remover projeto"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1614,7 +1622,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { title: e.target.value })
                                 }
                                 placeholder="Nome do projeto"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                               />
                               <input
                                 type="text"
@@ -1623,7 +1631,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { url: e.target.value })
                                 }
                                 placeholder="https://..."
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                               />
                             </div>
 
@@ -1635,7 +1643,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { category: e.target.value })
                                 }
                                 placeholder="Categoria"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                               />
                               <select
                                 value={proj.previewMode}
@@ -1644,7 +1652,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                     previewMode: e.target.value as 'live' | 'poster',
                                   })
                                 }
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                               >
                                 <option value="live">Exibição: Site Ao Vivo</option>
                                 <option value="poster">Exibição: Capa + Botão Ao Vivo</option>
@@ -1656,7 +1664,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { description: e.target.value })
                                 }
                                 placeholder="Descrição curta"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                               />
                             </div>
                           </div>
@@ -1672,23 +1680,23 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {/* Dedicated Add Game Form for Scrollable Bar */}
                   <form
                     onSubmit={handleAddGameProject}
-                    className="rounded-xl border border-sky-400/35 bg-sky-950/15 p-4 sm:p-5 space-y-4"
+                    className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 sm:p-5 space-y-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-display text-sm font-semibold text-white flex items-center gap-2">
-                          <Gamepad2 className="h-4 w-4 text-sky-400" />
+                        <h3 className="font-display text-sm font-semibold text-zinc-950 flex items-center gap-2">
+                          <Gamepad2 className="h-4 w-4 text-sky-600" />
                           <span>Adicionar App de Jogo na Barra Rolante</span>
                         </h3>
-                        <p className="mt-1 text-xs text-zinc-400">
-                          Tudo que você adicionar aqui entra direto na barra rolante <strong className="text-sky-300">App de Jogos</strong> ao lado de Apresentação com a luz e o selo <strong className="text-sky-300">GAME</strong>.
+                        <p className="mt-1 text-xs text-zinc-600">
+                          Tudo que você adicionar aqui entra direto na barra rolante <strong className="text-sky-800">App de Jogos</strong> ao lado de Apresentação com a luz e o selo <strong className="text-sky-800">GAME</strong>.
                         </p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">
+                        <label className="mb-1 block text-xs text-zinc-700">
                           Nome do Jogo / Bet
                         </label>
                         <input
@@ -1697,12 +1705,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           onChange={(e) => setNewGameTitle(e.target.value)}
                           placeholder="Ex: Jogo da Bet VIP"
                           required
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-sky-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">
+                        <label className="mb-1 block text-xs text-zinc-700">
                           Link do App de Jogo
                         </label>
                         <input
@@ -1711,31 +1719,31 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           onChange={(e) => setNewGameUrl(e.target.value)}
                           placeholder="https://meu-jogo.vercel.app"
                           required
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-sky-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">Categoria</label>
+                        <label className="mb-1 block text-xs text-zinc-700">Categoria</label>
                         <input
                           type="text"
                           value={newGameCategory}
                           onChange={(e) => setNewGameCategory(e.target.value)}
                           placeholder="Jogo / Bet"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">
+                        <label className="mb-1 block text-xs text-zinc-700">
                           Modo de Exibição
                         </label>
                         <select
                           value={newGameMode}
                           onChange={(e) => setNewGameMode(e.target.value as 'live' | 'poster')}
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                         >
                           <option value="live">Ao Vivo (Site no Quadro)</option>
                           <option value="poster">Capa (Imagem + Botão Ao Vivo)</option>
@@ -1743,7 +1751,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs text-zinc-300">
+                        <label className="mb-1 block text-xs text-zinc-700">
                           Imagem de Capa (Opcional)
                         </label>
                         <input
@@ -1751,26 +1759,26 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           value={newGameThumb}
                           onChange={(e) => setNewGameThumb(e.target.value)}
                           placeholder="https://... (opcional)"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-sky-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs text-zinc-300">Descrição curta</label>
+                      <label className="mb-1 block text-xs text-zinc-700">Descrição curta</label>
                       <input
                         type="text"
                         value={newGameDesc}
                         onChange={(e) => setNewGameDesc(e.target.value)}
                         placeholder="Resumo do jogo ou plataforma bet"
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-sky-400 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-sky-600 focus:outline-none"
                       />
                     </div>
 
                     <button
                       type="submit"
                       disabled={saving}
-                      className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-sky-400 disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>
@@ -1784,16 +1792,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   {/* List of Games inside the Scrollable Bar */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <h4 className="font-display text-sm font-semibold text-zinc-200">
+                      <h4 className="font-display text-sm font-semibold text-zinc-900">
                         Jogos na Barra Rolante ({sortedGameProjects.length})
                       </h4>
-                      <span className="text-[11px] text-zinc-400">
+                      <span className="text-[11px] text-zinc-600">
                         Se editar ou ocultar abaixo, clique em Salvar Tudo na Vitrine
                       </span>
                     </div>
 
                     {sortedGameProjects.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-sky-400/30 bg-zinc-950/50 p-6 text-center text-xs text-zinc-400">
+                      <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-6 text-center text-xs text-zinc-600">
                         Nenhum app de jogo cadastrado ainda. Use o formulário acima para publicar seu primeiro jogo na barra rolante.
                       </div>
                     ) : (
@@ -1801,10 +1809,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         {sortedGameProjects.map((proj, index) => (
                           <div
                             key={proj.id}
-                            className="rounded-xl border border-sky-400/25 bg-zinc-900/60 p-4 space-y-3"
+                            className="rounded-xl border border-sky-200 bg-sky-50/40 p-4 space-y-3"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-mono text-xs text-sky-300 tabular-nums">
+                              <span className="font-mono text-xs text-sky-800 tabular-nums">
                                 Jogo #{index + 1} · {proj.category || 'Jogo / Bet'}
                               </span>
 
@@ -1813,7 +1821,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   type="button"
                                   onClick={() => moveGameProject(proj.id, -1)}
                                   disabled={index === 0}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-700 hover:text-zinc-950 disabled:opacity-40"
                                   title="Subir na lista"
                                 >
                                   <ArrowUp className="h-3.5 w-3.5" />
@@ -1822,7 +1830,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   type="button"
                                   onClick={() => moveGameProject(proj.id, 1)}
                                   disabled={index === sortedGameProjects.length - 1}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-300 hover:text-white disabled:opacity-40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-700 hover:text-zinc-950 disabled:opacity-40"
                                   title="Descer na lista"
                                 >
                                   <ArrowDown className="h-3.5 w-3.5" />
@@ -1832,16 +1840,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   onClick={() =>
                                     updateProject(proj.id, { visible: !proj.visible })
                                   }
-                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:text-zinc-950"
                                 >
                                   {proj.visible ? (
                                     <>
-                                      <Eye className="h-3 w-3 text-emerald-400" />
+                                      <Eye className="h-3 w-3 text-emerald-600" />
                                       <span>Visível</span>
                                     </>
                                   ) : (
                                     <>
-                                      <EyeOff className="h-3 w-3 text-zinc-500" />
+                                      <EyeOff className="h-3 w-3 text-zinc-400" />
                                       <span>Oculto</span>
                                     </>
                                   )}
@@ -1849,7 +1857,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => removeProject(proj.id)}
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-rose-400 hover:bg-rose-950/40"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-rose-600 hover:bg-rose-50"
                                   title="Remover jogo"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -1865,7 +1873,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { title: e.target.value })
                                 }
                                 placeholder="Nome do jogo"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                               />
                               <input
                                 type="text"
@@ -1874,7 +1882,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { url: e.target.value })
                                 }
                                 placeholder="https://..."
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                               />
                             </div>
 
@@ -1886,7 +1894,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { category: e.target.value })
                                 }
                                 placeholder="Categoria"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                               />
                               <input
                                 type="text"
@@ -1895,7 +1903,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { thumbnailUrl: e.target.value })
                                 }
                                 placeholder="Capa (URL opcional)"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                               />
                               <input
                                 type="text"
@@ -1904,7 +1912,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                   updateProject(proj.id, { description: e.target.value })
                                 }
                                 placeholder="Descrição curta"
-                                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-sky-600 focus:outline-none"
                               />
                             </div>
                           </div>
@@ -1917,14 +1925,14 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
               {activeTab === 'whatsapp' && (
                 <div className="space-y-6">
-                  <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-4">
-                    <h3 className="font-display text-sm font-semibold text-white">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 space-y-4">
+                    <h3 className="font-display text-sm font-semibold text-zinc-950">
                       Configuração do WhatsApp de Contato
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           Número com DDD (somente dígitos)
                         </label>
                         <input
@@ -1934,12 +1942,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                             setDraft({ ...draft, whatsappNumber: e.target.value })
                           }
                           placeholder="5596981153517"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 font-mono text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                           Número exibido na tela
                         </label>
                         <input
@@ -1949,13 +1957,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                             setDraft({ ...draft, whatsappDisplay: e.target.value })
                           }
                           placeholder="(96) 98115-3517"
-                          className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Texto do botão
                       </label>
                       <input
@@ -1964,12 +1972,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         onChange={(e) =>
                           setDraft({ ...draft, whatsappCtaLabel: e.target.value })
                         }
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                         Mensagem automática no WhatsApp
                       </label>
                       <textarea
@@ -1978,7 +1986,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         onChange={(e) =>
                           setDraft({ ...draft, whatsappMessage: e.target.value })
                         }
-                        className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-emerald-600 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1988,16 +1996,16 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               {activeTab === 'messages' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-display text-sm font-semibold text-white">
+                    <h3 className="font-display text-sm font-semibold text-zinc-950">
                       Contatos enviados pelo formulário
                     </h3>
-                    <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                    <span className="font-mono text-xs text-zinc-600 tabular-nums">
                       {contactMessages.length} recebidas
                     </span>
                   </div>
 
                   {contactMessages.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-6 text-center text-xs text-zinc-500">
+                    <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-xs text-zinc-600">
                       Nenhuma mensagem recebida pelo formulário ainda.
                     </div>
                   ) : (
@@ -2005,17 +2013,17 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       {contactMessages.map((msg) => (
                         <div
                           key={msg.id}
-                          className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-2"
+                          className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-2"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="text-xs">
-                              <span className="font-semibold text-white">{msg.senderName}</span>
-                              <span className="mx-1.5 text-zinc-600">·</span>
-                              <span className="font-mono text-emerald-400">{msg.senderEmail}</span>
+                              <span className="font-semibold text-zinc-950">{msg.senderName}</span>
+                              <span className="mx-1.5 text-zinc-400">·</span>
+                              <span className="font-mono text-emerald-700">{msg.senderEmail}</span>
                               {msg.senderWhatsapp && (
                                 <>
-                                  <span className="mx-1.5 text-zinc-600">·</span>
-                                  <span className="font-mono text-zinc-300">{msg.senderWhatsapp}</span>
+                                  <span className="mx-1.5 text-zinc-400">·</span>
+                                  <span className="font-mono text-zinc-700">{msg.senderWhatsapp}</span>
                                 </>
                               )}
                             </div>
@@ -2036,7 +2044,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                                     setSaveError('Erro ao remover mensagem.');
                                   }
                                 }}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-rose-400 hover:bg-rose-950/40"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-300 bg-white text-rose-600 hover:bg-rose-50"
                                 title="Apagar mensagem"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2044,10 +2052,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                             </div>
                           </div>
 
-                          <p className="text-[11px] font-medium text-zinc-400">
+                          <p className="text-[11px] font-medium text-zinc-600">
                             Interesse: {msg.projectTitle}
                           </p>
-                          <p className="text-xs leading-relaxed text-zinc-200 whitespace-pre-line">
+                          <p className="text-xs leading-relaxed text-zinc-800 whitespace-pre-line">
                             {msg.message}
                           </p>
                         </div>
@@ -2061,10 +2069,10 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h3 className="font-display text-sm font-semibold text-white">
-                        Terminal de Acessos e Cliques (Anônimo)
+                      <h3 className="font-display text-sm font-semibold text-zinc-950">
+                        Registro de Acessos e Cliques (Anônimo)
                       </h3>
-                      <p className="mt-0.5 text-xs text-zinc-400">
+                      <p className="mt-0.5 text-xs text-zinc-600">
                         Mostra tipo de dispositivo, sistema, navegador, região aproximada e cliques nos projetos — sem câmera, sem nome pessoal e sem salvar endereço IP.
                       </p>
                     </div>
@@ -2074,7 +2082,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                         type="button"
                         onClick={() => void loadAnalytics()}
                         disabled={loadingAnalytics}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-600 hover:text-white disabled:opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-zinc-400 hover:text-zinc-950 disabled:opacity-60"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${loadingAnalytics ? 'animate-spin' : ''}`} />
                         <span>Atualizar</span>
@@ -2084,7 +2092,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                           type="button"
                           onClick={handleClearAnalytics}
                           disabled={clearingAnalytics}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-950/30 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-950/60 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-60"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>{clearingAnalytics ? 'Limpando...' : 'Limpar'}</span>
@@ -2095,33 +2103,33 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
                   {/* Summary Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
-                      <p className="text-[11px] font-medium text-zinc-400">Visitas Registradas</p>
-                      <p className="mt-1 font-display text-xl font-bold text-white tabular-nums">
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-600">Visitas Registradas</p>
+                      <p className="mt-1 font-display text-xl font-bold text-zinc-950 tabular-nums">
                         {analyticsSummary.pageViews}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
-                      <p className="text-[11px] font-medium text-zinc-400">Cliques em Projetos</p>
-                      <p className="mt-1 font-display text-xl font-bold text-emerald-400 tabular-nums">
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-600">Cliques em Projetos</p>
+                      <p className="mt-1 font-display text-xl font-bold text-emerald-700 tabular-nums">
                         {analyticsSummary.projectClicks}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
-                      <p className="text-[11px] font-medium text-zinc-400">Cliques no WhatsApp</p>
-                      <p className="mt-1 font-display text-xl font-bold text-sky-400 tabular-nums">
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-600">Cliques no WhatsApp</p>
+                      <p className="mt-1 font-display text-xl font-bold text-sky-700 tabular-nums">
                         {analyticsSummary.whatsappClicks}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5">
-                      <p className="text-[11px] font-medium text-zinc-400">Celular / PC</p>
-                      <p className="mt-1 flex items-center gap-2 font-mono text-sm font-semibold text-zinc-100 tabular-nums">
-                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                      <p className="text-[11px] font-medium text-zinc-600">Celular / PC</p>
+                      <p className="mt-1 flex items-center gap-2 font-mono text-sm font-semibold text-zinc-900 tabular-nums">
+                        <span className="inline-flex items-center gap-1 text-emerald-700">
                           <Smartphone className="h-3.5 w-3.5" />
                           {analyticsSummary.mobileCount}
                         </span>
-                        <span className="text-zinc-600">/</span>
-                        <span className="inline-flex items-center gap-1 text-zinc-200">
+                        <span className="text-zinc-400">/</span>
+                        <span className="inline-flex items-center gap-1 text-zinc-700">
                           <Monitor className="h-3.5 w-3.5" />
                           {analyticsSummary.desktopCount}
                         </span>
@@ -2131,19 +2139,19 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
                   {/* Top Clicked Targets */}
                   {analyticsSummary.ranking.length > 0 && (
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-2.5">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
-                        <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 space-y-2.5">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-zinc-900">
+                        <Activity className="h-3.5 w-3.5 text-emerald-700" />
                         <span>Áreas e Projetos Mais Acessados</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {analyticsSummary.ranking.map(([label, count]) => (
                           <div
                             key={label}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
                           >
-                            <span className="truncate text-zinc-200">{label}</span>
-                            <span className="font-mono font-semibold text-emerald-400 tabular-nums shrink-0">
+                            <span className="truncate text-zinc-800">{label}</span>
+                            <span className="font-mono font-semibold text-emerald-700 tabular-nums shrink-0">
                               {count} {count === 1 ? 'clique' : 'cliques'}
                             </span>
                           </div>
@@ -2152,11 +2160,11 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                     </div>
                   )}
 
-                  {/* Terminal Activity Log */}
-                  <div className="overflow-hidden rounded-xl border border-zinc-800 bg-[#050507]">
-                    <div className="flex items-center justify-between border-b border-zinc-800/90 bg-zinc-900/90 px-4 py-2">
-                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-300">
-                        <Terminal className="h-3.5 w-3.5 text-emerald-400" />
+                  {/* Activity Log */}
+                  <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                    <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2">
+                      <div className="flex items-center gap-2 text-xs font-mono text-zinc-700">
+                        <Terminal className="h-3.5 w-3.5 text-emerald-700" />
                         <span>vitrine-analytics ~ acessos-anonimos</span>
                       </div>
                       <span className="font-mono text-[11px] text-zinc-500 tabular-nums">
@@ -2164,7 +2172,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                       </span>
                     </div>
 
-                    <div className="reviews-scrollbar max-h-[320px] overflow-y-auto p-3.5 font-mono text-[11px] leading-relaxed">
+                    <div className="reviews-scrollbar max-h-[320px] overflow-y-auto bg-white p-3.5 font-mono text-[11px] leading-relaxed">
                       {loadingAnalytics && analyticsEvents.length === 0 ? (
                         <p className="text-zinc-500">Carregando registros de acesso...</p>
                       ) : analyticsEvents.length === 0 ? (
@@ -2190,18 +2198,18 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                             return (
                               <div
                                 key={ev.id}
-                                className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded px-2 py-1 hover:bg-zinc-900/70"
+                                className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded px-2 py-1 hover:bg-zinc-50"
                               >
                                 <span className="text-zinc-500 shrink-0">[{ev.createdAtLabel}]</span>
-                                <span className="text-emerald-400 shrink-0">
+                                <span className="text-emerald-700 shrink-0">
                                   {ev.deviceType} ({ev.os} · {ev.browser})
                                 </span>
                                 {ev.regionLabel && (
-                                  <span className="text-sky-400 shrink-0">
+                                  <span className="text-sky-700 shrink-0">
                                     · {ev.regionLabel}
                                   </span>
                                 )}
-                                <span className="text-zinc-200">· {actionText}</span>
+                                <span className="text-zinc-800">· {actionText}</span>
                               </div>
                             );
                           })}
@@ -2214,22 +2222,22 @@ export const AdminModal: React.FC<AdminModalProps> = ({
             </div>
 
             {/* Footer Save Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-900/90 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-5 py-3.5">
               <div className="text-xs">
                 {saveMessage && (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
                     <Check className="h-3.5 w-3.5" />
                     {saveMessage}
                   </span>
                 )}
-                {saveError && <span className="font-medium text-rose-400">{saveError}</span>}
+                {saveError && <span className="font-medium text-rose-600">{saveError}</span>}
               </div>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                  className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
                 >
                   Fechar
                 </button>
@@ -2237,7 +2245,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   type="button"
                   disabled={saving}
                   onClick={() => handleSaveConfig(draft)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
                   <span>{saving ? 'Salvando...' : 'Salvar Tudo na Vitrine'}</span>

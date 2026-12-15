@@ -278,48 +278,48 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
       id="flash-cinema"
       ref={sectionRef}
       aria-label="Aba Flash Cinema de apresentação dos projetos com trilha sonora"
-      className="space-y-5 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-7"
+      className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-7 shadow-sm"
     >
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-zinc-800/80 pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-zinc-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-emerald-400">
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-emerald-700">
             <Film className="h-3.5 w-3.5" />
             <span>Aba Flash Cinema · Apresentação em Movimento</span>
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 [text-wrap:balance]">
             Apresentação cinematográfica com trilha de suspense
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-zinc-300">
+          <p className="max-w-2xl text-sm leading-relaxed text-zinc-600">
             Selecione qualquer projeto abaixo e aperte play para assistir às 4 cenas animadas da
             capa real com trilha sonora cinematográfica exclusiva.
           </p>
         </div>
 
         {/* Audio Status Strip */}
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950/80 px-3 py-2 self-start lg:self-auto">
-          <Music className="h-4 w-4 text-emerald-400 shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 self-start lg:self-auto">
+          <Music className="h-4 w-4 text-emerald-600 shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-zinc-100 truncate">
+            <p className="text-xs font-semibold text-zinc-900 truncate">
               {activeBook.cinemaTrackTitle}
             </p>
-            <p className="font-mono text-[10px] text-zinc-400">
+            <p className="font-mono text-[10px] text-zinc-500">
               {MOOD_LABELS[activeBook.cinemaMood]}
             </p>
           </div>
           {audioActive && (
             <div className="ml-2 flex h-4 items-end gap-0.5" aria-hidden="true">
-              <span className="h-full w-0.5 rounded-full bg-emerald-400 animate-eq-bar" />
+              <span className="h-full w-0.5 rounded-full bg-emerald-600 animate-eq-bar" />
               <span
-                className="h-full w-0.5 rounded-full bg-emerald-400 animate-eq-bar"
+                className="h-full w-0.5 rounded-full bg-emerald-600 animate-eq-bar"
                 style={{ animationDelay: '0.18s' }}
               />
               <span
-                className="h-full w-0.5 rounded-full bg-emerald-400 animate-eq-bar"
+                className="h-full w-0.5 rounded-full bg-emerald-600 animate-eq-bar"
                 style={{ animationDelay: '0.35s' }}
               />
               <span
-                className="h-full w-0.5 rounded-full bg-emerald-400 animate-eq-bar"
+                className="h-full w-0.5 rounded-full bg-emerald-600 animate-eq-bar"
                 style={{ animationDelay: '0.52s' }}
               />
             </div>
@@ -333,7 +333,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
           type="button"
           onClick={() => scrollRail('left')}
           aria-label="Rolar projetos do Flash para a esquerda"
-          className="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+          className="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -354,11 +354,11 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                 onClick={() => selectProjectAt(idx)}
                 className={`group flex w-[180px] shrink-0 items-center gap-2.5 rounded-xl border p-1.5 text-left transition-colors ${
                   active
-                    ? 'border-emerald-500/60 bg-emerald-950/35 text-white'
-                    : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    ? 'border-emerald-500 bg-emerald-50 text-zinc-950'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-950'
                 }`}
               >
-                <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
+                <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
                   <img
                     src={thumb}
                     alt=""
@@ -369,7 +369,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="block font-mono text-[10px] text-emerald-400 tabular-nums">
+                  <span className="block font-mono text-[10px] text-emerald-700 tabular-nums">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <span className="block truncate text-xs font-semibold">
@@ -385,7 +385,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
           type="button"
           onClick={() => scrollRail('right')}
           aria-label="Rolar projetos do Flash para a direita"
-          className="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+          className="hidden sm:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -394,7 +394,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
       {/* Main Cinema Stage + Director Console */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
         {/* Left: Cinema Movie Frame */}
-        <div className="flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 lg:col-span-7">
+        <div className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white lg:col-span-7">
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
             {!isImgFailed && currentScene?.imageSrc ? (
               <img
@@ -467,7 +467,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
           </div>
 
           {/* 4-Scene Timeline Bar */}
-          <div className="grid grid-cols-4 gap-1.5 border-t border-zinc-800 bg-zinc-950 p-2.5">
+          <div className="grid grid-cols-4 gap-1.5 border-t border-zinc-200 bg-zinc-50 p-2.5">
             {scenes.map((sc, sIdx) => {
               const isCurrent = sIdx === sceneIndex;
               return (
@@ -477,20 +477,20 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                   onClick={() => setSceneIndex(sIdx)}
                   className="group flex flex-col gap-1 text-left"
                 >
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${
                         isCurrent
-                          ? 'w-full bg-emerald-400'
+                          ? 'w-full bg-emerald-600'
                           : sIdx < sceneIndex
-                          ? 'w-full bg-emerald-700'
-                          : 'w-0 bg-zinc-700 group-hover:w-1/2'
+                          ? 'w-full bg-emerald-400'
+                          : 'w-0 bg-zinc-300 group-hover:w-1/2'
                       }`}
                     />
                   </div>
                   <span
                     className={`truncate font-mono text-[10px] ${
-                      isCurrent ? 'text-emerald-300' : 'text-zinc-500 group-hover:text-zinc-300'
+                      isCurrent ? 'text-emerald-700 font-semibold' : 'text-zinc-500 group-hover:text-zinc-800'
                     }`}
                   >
                     {sc.label.replace('Cena ', '')}
@@ -502,35 +502,35 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
         </div>
 
         {/* Right: Soundtrack & Playback Console */}
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-800/90 bg-zinc-950/75 p-4 sm:p-5 lg:col-span-5">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:p-5 lg:col-span-5">
           <div className="space-y-4">
             {/* Project Meta */}
-            <div className="space-y-1 border-b border-zinc-800/80 pb-3">
-              <div className="flex items-center justify-between gap-2 text-xs text-zinc-400">
-                <span className="font-mono text-emerald-400 tabular-nums">
+            <div className="space-y-1 border-b border-zinc-200 pb-3">
+              <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
+                <span className="font-mono text-emerald-700 tabular-nums">
                   Projeto {String(activeIndex + 1).padStart(2, '0')} de{' '}
                   {String(visibleProjects.length).padStart(2, '0')}
                 </span>
                 <span>{activeProject.category}</span>
               </div>
-              <h3 className="font-display text-xl font-bold text-white">
+              <h3 className="font-display text-xl font-bold text-zinc-950">
                 {activeProject.title}
               </h3>
-              <p className="text-xs leading-relaxed text-zinc-400">
+              <p className="text-xs leading-relaxed text-zinc-600">
                 {activeBook.subtitle}
               </p>
             </div>
 
             {/* Audio & Transport Controls */}
-            <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5">
+            <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={togglePlayback}
                   className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     isPlaying
-                      ? 'bg-zinc-100 text-zinc-950 hover:bg-white'
-                      : 'bg-emerald-600 text-white hover:bg-emerald-500'
+                      ? 'bg-zinc-900 text-white hover:bg-zinc-800'
+                      : 'bg-emerald-600 text-white hover:bg-emerald-700'
                   }`}
                 >
                   {isPlaying ? (
@@ -550,7 +550,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                   <button
                     type="button"
                     onClick={() => selectProjectAt(activeIndex - 1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
                     title="Projeto anterior"
                     aria-label="Projeto anterior no Flash"
                   >
@@ -559,7 +559,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                   <button
                     type="button"
                     onClick={() => selectProjectAt(activeIndex + 1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
                     title="Próximo projeto"
                     aria-label="Próximo projeto no Flash"
                   >
@@ -569,14 +569,14 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
               </div>
 
               {/* Volume & Mute Row */}
-              <div className="flex items-center gap-2.5 border-t border-zinc-800/80 pt-2.5">
+              <div className="flex items-center gap-2.5 border-t border-zinc-200 pt-2.5">
                 <button
                   type="button"
                   onClick={() => setIsMuted((m) => !m)}
                   className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                     isMuted
-                      ? 'border-zinc-800 bg-zinc-950 text-zinc-500 hover:text-zinc-300'
-                      : 'border-emerald-500/35 bg-emerald-950/35 text-emerald-300 hover:text-white'
+                      ? 'border-zinc-200 bg-zinc-50 text-zinc-500 hover:text-zinc-800'
+                      : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:text-emerald-900'
                   }`}
                   title={isMuted ? 'Ativar som da trilha' : 'Silenciar trilha'}
                   aria-label={isMuted ? 'Ativar som da trilha' : 'Silenciar trilha'}
@@ -588,7 +588,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                   )}
                 </button>
 
-                <label className="flex flex-1 items-center gap-2 text-[11px] text-zinc-400">
+                <label className="flex flex-1 items-center gap-2 text-[11px] text-zinc-600">
                   <span className="shrink-0">Trilha</span>
                   <input
                     type="range"
@@ -603,9 +603,9 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
                       }
                     }}
                     aria-label="Volume da trilha sonora"
-                    className="h-1.5 w-full cursor-pointer accent-emerald-500"
+                    className="h-1.5 w-full cursor-pointer accent-emerald-600"
                   />
-                  <span className="w-8 text-right font-mono tabular-nums text-zinc-300">
+                  <span className="w-8 text-right font-mono tabular-nums text-zinc-800">
                     {isMuted ? '0%' : `${Math.round(volume * 100)}%`}
                   </span>
                 </label>
@@ -613,14 +613,14 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
             </div>
 
             {/* Active Scene Story Details */}
-            <div className="space-y-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3.5">
-              <p className="font-mono text-[11px] font-medium text-emerald-400">
+            <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3.5">
+              <p className="font-mono text-[11px] font-medium text-emerald-700">
                 {currentScene.label}
               </p>
-              <p className="text-sm font-semibold text-white">{currentScene.headline}</p>
-              <p className="text-xs leading-relaxed text-zinc-300">{currentScene.body}</p>
+              <p className="text-sm font-semibold text-zinc-900">{currentScene.headline}</p>
+              <p className="text-xs leading-relaxed text-zinc-700">{currentScene.body}</p>
               {currentScene.secondary && (
-                <p className="text-xs leading-relaxed text-zinc-400">
+                <p className="text-xs leading-relaxed text-zinc-500">
                   {currentScene.secondary}
                 </p>
               )}
@@ -628,12 +628,12 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
           </div>
 
           {/* Direct Action Links */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800/80 pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
             <a
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 whitespace-nowrap shrink-0"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>Visitar Site</span>
@@ -642,7 +642,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
             <button
               type="button"
               onClick={() => onExpandProject(activeProject)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 whitespace-nowrap shrink-0"
             >
               <Maximize2 className="h-3.5 w-3.5" />
               <span>Tela Grande</span>
@@ -651,7 +651,7 @@ export const FlashPresentationSection: React.FC<FlashPresentationSectionProps> =
             <button
               type="button"
               onClick={() => onStartChatWithProject(activeProject.title)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-3.5 py-2 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap shrink-0"
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>Falar no Chat</span>

@@ -138,7 +138,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
       },
       {
         root: viewerRootRef?.current ?? null,
-        rootMargin: '0px 2500px 0px 2500px',
+        rootMargin: '80px 260px 80px 260px',
         threshold: 0.01,
       }
     );
@@ -214,13 +214,13 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
   const scale = Math.min(1, containerWidth / targetWidth);
 
   return (
-    <article className="group rounded-xl border border-zinc-800/90 bg-zinc-900/80 overflow-hidden transition-colors duration-200 hover:border-zinc-600">
+    <article className="group rounded-xl border border-zinc-200 bg-white overflow-hidden shadow-sm transition-colors duration-200 hover:border-zinc-300">
       {/* Compact Vercel-style browser chrome */}
-      <div className="flex items-center justify-between gap-1.5 border-b border-zinc-800/90 bg-zinc-950 px-2.5 py-1.5">
+      <div className="flex items-center justify-between gap-1.5 border-b border-zinc-200 bg-zinc-50 px-2.5 py-1.5">
         <div className="hidden sm:flex items-center gap-1 shrink-0" aria-hidden="true">
-          <span className="h-2 w-2 rounded-full bg-zinc-700" />
-          <span className="h-2 w-2 rounded-full bg-zinc-700" />
-          <span className="h-2 w-2 rounded-full bg-zinc-700" />
+          <span className="h-2 w-2 rounded-full bg-zinc-300" />
+          <span className="h-2 w-2 rounded-full bg-zinc-300" />
+          <span className="h-2 w-2 rounded-full bg-zinc-300" />
         </div>
 
         <a
@@ -228,9 +228,9 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           title={safeUrl}
-          className="flex min-w-0 flex-1 items-center gap-1 rounded border border-zinc-800 bg-zinc-900/90 px-2 py-0.5 font-mono text-[10px] text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+          className="flex min-w-0 flex-1 items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-0.5 font-mono text-[10px] text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900"
         >
-          <Globe className="h-2.5 w-2.5 shrink-0 text-zinc-500" />
+          <Globe className="h-2.5 w-2.5 shrink-0 text-zinc-400" />
           <span className="truncate">{displayHost}</span>
         </a>
 
@@ -242,8 +242,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 onClick={() => setIsPlayingMedia((p) => !p)}
                 className={`inline-flex h-6 items-center gap-1 rounded border px-1.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   isPlayingMedia && isActiveInViewer
-                    ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-300'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-zinc-950'
                 }`}
                 title={isPlayingMedia ? 'Pausar vídeo' : 'Reproduzir vídeo'}
               >
@@ -265,8 +265,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 onClick={() => setManualMuted((m) => !m)}
                 className={`inline-flex h-6 w-6 items-center justify-center rounded border transition-colors ${
                   isAudioOn
-                    ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-400 hover:text-emerald-300'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:text-emerald-900'
+                    : 'border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-900'
                 }`}
                 title={isAudioOn ? 'Silenciar áudio' : 'Ativar áudio'}
                 aria-label={isAudioOn ? 'Silenciar áudio' : 'Ativar áudio'}
@@ -287,7 +287,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                   setViewMode('live');
                 }
               }}
-              className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white whitespace-nowrap shrink-0"
+              className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 whitespace-nowrap shrink-0"
               title={viewMode === 'live' ? 'Mostrar foto de capa' : 'Carregar site ao vivo'}
             >
               {viewMode === 'live' ? 'Capa' : 'Ao Vivo'}
@@ -298,7 +298,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             <button
               type="button"
               onClick={() => setDeviceFrame((prev) => (prev === 'desktop' ? 'mobile' : 'desktop'))}
-              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950"
               title={deviceFrame === 'desktop' ? 'Simular tela mobile' : 'Simular tela desktop'}
               aria-label="Alternar proporção da visualização"
             >
@@ -314,7 +314,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             <button
               type="button"
               onClick={() => onOpenFlash(project)}
-              className="inline-flex h-6 items-center gap-1 rounded border border-emerald-500/35 bg-emerald-950/40 px-1.5 text-[10px] font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex h-6 items-center gap-1 rounded border border-emerald-300 bg-emerald-50 px-1.5 text-[10px] font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap shrink-0"
               title={`Abrir Flash Cinema de ${project.title}`}
               aria-label={`Abrir Flash Cinema de ${project.title}`}
             >
@@ -326,7 +326,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
           <button
             type="button"
             onClick={() => onExpand(project)}
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+            className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950"
             title="Expandir visualização"
             aria-label={`Expandir ${project.title}`}
           >
@@ -337,7 +337,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+            className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-950"
             title="Abrir link em nova aba"
             aria-label={`Abrir ${project.title} em nova aba`}
           >
@@ -349,7 +349,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
       {/* Preview Viewport — First screen / paused front preview by default so the page stays light */}
       <div
         ref={containerRef}
-        className={`relative w-full overflow-hidden bg-zinc-950 ${
+        className={`relative w-full overflow-hidden bg-zinc-100 ${
           compact ? 'aspect-[16/10]' : 'aspect-[16/10] min-h-[260px] sm:min-h-[340px] md:min-h-[400px]'
         }`}
       >
@@ -358,8 +358,8 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             isPlayingMedia && isActiveInViewer ? (
               <div className="relative h-full w-full bg-zinc-950">
                 {!iframeLoaded && (
-                  <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md bg-zinc-950/85 px-2 py-1 text-[10px] text-zinc-300">
-                    <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+                  <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md bg-white/90 px-2 py-1 text-[10px] text-zinc-800 shadow-sm">
+                    <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
                     <span>Carregando...</span>
                   </div>
                 )}
@@ -377,7 +377,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               <button
                 type="button"
                 onClick={() => setIsPlayingMedia(true)}
-                className="relative flex h-full w-full items-center justify-center bg-zinc-950 text-center"
+                className="relative flex h-full w-full items-center justify-center bg-zinc-100 text-center"
                 title={`Reproduzir ${project.title}`}
               >
                 {coverImage && !imgFailed ? (
@@ -391,14 +391,14 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-6">
-                    <p className="font-display text-base font-semibold text-zinc-200">
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-100 via-white to-zinc-100 p-6">
+                    <p className="font-display text-base font-semibold text-zinc-800">
                       {project.title}
                     </p>
                     <p className="mt-1 font-mono text-xs text-zinc-500">{displayHost}</p>
                   </div>
                 )}
-                <span className="absolute inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
+                <span className="absolute inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
                   <Play className="ml-0.5 h-5 w-5 fill-current" />
                 </span>
               </button>
@@ -423,7 +423,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                   className="absolute inset-0 flex items-center justify-center"
                   aria-label={`Reproduzir ${project.title}`}
                 >
-                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-zinc-950/80 text-white shadow-lg transition-transform group-hover:scale-105">
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
                   </span>
                 </button>
@@ -431,10 +431,10 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
             </div>
           )
         ) : viewMode === 'live' ? (
-          <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-zinc-950">
+          <div className="relative flex h-full w-full items-start justify-center overflow-hidden bg-white">
             {!iframeLoaded && shouldShowFrontFrame && (
-              <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950/85 px-2 py-1 text-[10px] text-zinc-300">
-                <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+              <div className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white/95 px-2 py-1 text-[10px] text-zinc-700 shadow-sm">
+                <Loader2 className="h-3 w-3 animate-spin text-emerald-600" />
                 <span>Carregando...</span>
               </div>
             )}
@@ -448,23 +448,23 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 transformOrigin: 'top center',
                 contain: 'layout style paint',
               }}
-              className="pointer-events-none shrink-0 bg-zinc-950"
+              className="pointer-events-none shrink-0 bg-white"
             >
               {shouldShowFrontFrame ? (
                 <iframe
                   src={safeUrl}
                   title={project.title}
-                  loading="eager"
+                  loading="lazy"
                   tabIndex={-1}
                   referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin"
                   onLoad={() => setIframeLoaded(true)}
-                  className="h-full w-full border-0 bg-transparent"
+                  className="h-full w-full border-0 bg-white"
                 />
               ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center bg-zinc-950 p-6 text-center">
-                  <Globe className="mb-2 h-8 w-8 text-zinc-700" />
-                  <p className="font-display text-lg font-semibold text-zinc-300">{project.title}</p>
+                <div className="flex h-full w-full flex-col items-center justify-center bg-zinc-50 p-6 text-center">
+                  <Globe className="mb-2 h-8 w-8 text-zinc-400" />
+                  <p className="font-display text-lg font-semibold text-zinc-800">{project.title}</p>
                   <p className="mt-1 font-mono text-sm text-zinc-500">{displayHost}</p>
                 </div>
               )}
@@ -484,7 +484,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
               <button
                 type="button"
                 onClick={() => setManualLive(true)}
-                className="absolute bottom-3 right-3 z-30 rounded-lg border border-zinc-700 bg-zinc-900/90 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white"
+                className="absolute bottom-3 right-3 z-30 rounded-lg border border-zinc-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-zinc-800 shadow-sm transition-colors hover:border-zinc-400 hover:bg-zinc-50"
               >
                 Carregar tela
               </button>
@@ -510,9 +510,9 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
                 className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
               />
             ) : (
-              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-4 text-center">
-                <Globe className="mb-1.5 h-6 w-6 text-zinc-600" />
-                <p className="font-display text-xs font-semibold text-zinc-200">{project.title}</p>
+              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-100 via-white to-zinc-100 p-4 text-center">
+                <Globe className="mb-1.5 h-6 w-6 text-zinc-400" />
+                <p className="font-display text-xs font-semibold text-zinc-800">{project.title}</p>
                 <p className="mt-0.5 font-mono text-[10px] text-zinc-500 truncate max-w-full">
                   {displayHost}
                 </p>
@@ -528,13 +528,13 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         target="_blank"
         rel="noopener noreferrer"
         draggable={false}
-        className={`block border-t border-zinc-800/70 transition-colors hover:bg-zinc-800/40 ${
+        className={`block border-t border-zinc-200 transition-colors hover:bg-zinc-50 ${
           compact ? 'px-3 py-2' : 'px-4 py-3'
         }`}
       >
         <div className="flex items-baseline justify-between gap-2">
           <h3
-            className={`font-display font-semibold text-zinc-100 group-hover:text-emerald-300 transition-colors truncate ${
+            className={`font-display font-semibold text-zinc-900 group-hover:text-emerald-700 transition-colors truncate ${
               compact ? 'text-xs' : 'text-sm sm:text-base'
             }`}
           >
@@ -546,7 +546,7 @@ export const VercelPreviewCard: React.FC<VercelPreviewCardProps> = ({
         </div>
         {project.description && (
           <p
-            className={`mt-0.5 leading-snug text-zinc-400 line-clamp-2 ${
+            className={`mt-0.5 leading-snug text-zinc-600 line-clamp-2 ${
               compact ? 'text-[11px]' : 'text-xs'
             }`}
           >

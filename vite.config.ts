@@ -26,8 +26,8 @@ export default defineConfig(() => {
           short_name: 'Raimundo',
           description:
             'Vitrine interativa de projetos com apresentação central, prévia de páginas e contato direto via WhatsApp.',
-          theme_color: '#09090B',
-          background_color: '#09090B',
+          theme_color: '#FFFFFF',
+          background_color: '#FFFFFF',
           display: 'standalone',
           start_url: '/',
           scope: '/',
@@ -114,6 +114,24 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+              return 'react-vendor';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'lucide-icons';
+            }
+            if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
+              return 'firebase';
+            }
+            return undefined;
+          },
+        },
       },
     },
     server: {

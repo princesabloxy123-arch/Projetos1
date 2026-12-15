@@ -14,7 +14,7 @@ export const TopDeploymentsBar: React.FC = () => {
   return (
     <header
       aria-label="Developer Deployments"
-      className="group w-full overflow-hidden border-b border-zinc-800/80 bg-zinc-950/95 py-2 select-none"
+      className="group w-full overflow-hidden border-b border-zinc-200 bg-white py-2 select-none"
     >
       <div className="flex w-max items-center animate-marquee-ticker">
         {[0, 1].map((dupIndex) => (
@@ -31,18 +31,18 @@ export const TopDeploymentsBar: React.FC = () => {
                   className="flex items-center gap-3 px-4"
                 >
                   {isPrimary && (
-                    <Code2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <Code2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   )}
                   <span
                     className={`whitespace-nowrap font-mono text-[11px] sm:text-xs uppercase tracking-[0.2em] ${
                       isPrimary
-                        ? 'font-semibold text-emerald-300'
-                        : 'font-medium text-zinc-400'
+                        ? 'font-semibold text-emerald-700'
+                        : 'font-medium text-zinc-600'
                     }`}
                   >
                     {label}
                   </span>
-                  <span className="text-[10px] text-zinc-700" aria-hidden="true">
+                  <span className="text-[10px] text-zinc-300" aria-hidden="true">
                     /
                   </span>
                 </div>

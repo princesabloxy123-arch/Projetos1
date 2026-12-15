@@ -1,4 +1,3 @@
-import { submitAnalyticsEvent } from '../firebase';
 import type { AnalyticsEventInput, AnalyticsEventType } from '../types';
 
 const GEO_CACHE_KEY = 'vitrine_coarse_region_v1';
@@ -112,9 +111,11 @@ export async function trackAnalyticsEvent(
       regionLabel,
     };
 
-    void submitAnalyticsEvent(payload).catch(() => {
-      // Never disrupt visitor browsing if analytics write fails
-    });
+    void import('../firebase')
+      .then(({ submitAnalyticsEvent }) => submitAnalyticsEvent(payload))
+      .catch(() => {
+        // Never disrupt visitor browsing if analytics write fails
+      });
 
     void fetch('/api/analytics/event', {
       method: 'POST',

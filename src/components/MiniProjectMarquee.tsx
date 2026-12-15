@@ -38,7 +38,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
     [projects]
   );
 
-  const keepAlive = visibleProjects.length <= 24;
+  const keepAlive = visibleProjects.length <= 10;
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -132,7 +132,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
   return (
     <section
       aria-label={position === 'top' ? 'Miniaturas no topo' : 'Miniaturas na base'}
-      className="relative rounded-xl border border-zinc-800/80 bg-zinc-900/40 py-2.5"
+      className="relative rounded-xl border border-zinc-200 bg-zinc-50/75 py-2.5"
     >
       {canScrollLeft && (
         <button
@@ -140,7 +140,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
           onClick={() => scrollByDirection('left')}
           aria-label="Puxar miniaturas para a esquerda"
           title="Puxar para a esquerda"
-          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -152,7 +152,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
           onClick={() => scrollByDirection('right')}
           aria-label="Puxar miniaturas para a direita"
           title="Puxar para a direita"
-          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -178,7 +178,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
               onExpand={onExpandProject}
               onOpenFlash={onOpenFlash}
               compact
-              lazyMount={idx >= 12}
+              lazyMount={position === 'bottom' ? idx >= 2 : idx >= 4}
               keepAlive={keepAlive}
               canAutoLoad
               viewerRootRef={scrollRef}

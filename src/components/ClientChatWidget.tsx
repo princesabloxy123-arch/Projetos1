@@ -219,15 +219,15 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
         <div
           role="dialog"
           aria-label="Atendimento ao cliente"
-          className="flex h-[460px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl"
+          className="flex h-[460px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
         >
           {/* Header */}
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-900 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-3">
             <div className="min-w-0">
-              <p className="font-display text-sm font-semibold text-white truncate">
+              <p className="font-display text-sm font-semibold text-zinc-900 truncate">
                 Atendimento Direto
               </p>
-              <p className="text-[11px] text-emerald-400 truncate">
+              <p className="text-[11px] text-emerald-700 truncate">
                 Finaliza direto no WhatsApp {CHAT_WHATSAPP_DISPLAY}
               </p>
             </div>
@@ -236,7 +236,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
               <button
                 type="button"
                 onClick={() => resetChat()}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900"
                 title="Reiniciar conversa"
                 aria-label="Reiniciar conversa"
               >
@@ -245,7 +245,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:text-zinc-900"
                 title="Fechar chat"
                 aria-label="Fechar chat"
               >
@@ -255,7 +255,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
           </div>
 
           {/* Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-white p-4 text-xs">
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -267,7 +267,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
                   className={`max-w-[85%] rounded-xl px-3.5 py-2.5 leading-relaxed ${
                     msg.sender === 'user'
                       ? 'bg-emerald-600 text-white'
-                      : 'border border-zinc-800 bg-zinc-900 text-zinc-200'
+                      : 'border border-zinc-200 bg-zinc-50 text-zinc-800'
                   }`}
                 >
                   {msg.text}
@@ -283,7 +283,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
                     key={`chat-proj-${proj.id}`}
                     type="button"
                     onClick={() => pushUserAndReply(proj.title)}
-                    className="rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-2.5 py-1.5 text-[11px] font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white"
+                    className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white"
                   >
                     {proj.title}
                   </button>
@@ -291,7 +291,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
                 <button
                   type="button"
                   onClick={() => pushUserAndReply('Projeto personalizado sob medida')}
-                  className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-zinc-500"
+                  className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 hover:border-zinc-400 hover:text-zinc-950"
                 >
                   Projeto sob medida
                 </button>
@@ -310,7 +310,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
                     key={quick}
                     type="button"
                     onClick={() => pushUserAndReply(quick)}
-                    className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:border-emerald-500/40 hover:text-white"
+                    className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-700 hover:border-emerald-400 hover:text-zinc-950"
                   >
                     {quick}
                   </button>
@@ -322,15 +322,15 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
           </div>
 
           {/* WhatsApp Redirect Finalize CTA */}
-          <div className="border-t border-zinc-800 bg-zinc-900/70 px-3 py-2.5">
+          <div className="border-t border-zinc-200 bg-zinc-50 px-3 py-2.5">
             <a
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
               className={`flex w-full items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 step === 'ready'
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                  : 'border border-emerald-500/40 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-600 hover:text-white'
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-600 hover:text-white'
               }`}
             >
               <MessageCircle className="h-4 w-4" />
@@ -342,7 +342,7 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
           {/* Input Bar */}
           <form
             onSubmit={handleSubmit}
-            className="flex items-center gap-2 border-t border-zinc-800 bg-zinc-950 p-2.5"
+            className="flex items-center gap-2 border-t border-zinc-200 bg-white p-2.5"
           >
             <input
               type="text"
@@ -355,11 +355,11 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
                   ? 'Digite ou escolha o projeto...'
                   : 'Digite sua mensagem...'
               }
-              className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:border-emerald-600 focus:bg-white focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-950 transition-colors hover:bg-white"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white transition-colors hover:bg-zinc-800"
               aria-label="Enviar mensagem no chat"
             >
               <Send className="h-4 w-4" />

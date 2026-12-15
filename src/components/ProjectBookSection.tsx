@@ -59,32 +59,32 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
     <section
       id="book-projetos"
       aria-label="Book e apresentação passo a passo dos projetos"
-      className="space-y-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/40 p-5 sm:p-7"
+      className="space-y-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-7 shadow-sm"
     >
       {/* Section Header */}
-      <div className="flex flex-col gap-4 border-b border-zinc-800/80 pb-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-4 border-b border-zinc-200 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1.5">
-          <p className="text-xs font-medium tracking-wide text-emerald-400">
+          <p className="text-xs font-medium tracking-wide text-emerald-700">
             Book dos Projetos · Apresentação Passo a Passo
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 [text-wrap:balance]">
             Conheça cada projeto, seus diferenciais e oportunidades
           </h2>
-          <p className="max-w-2xl text-sm leading-relaxed text-zinc-300">
+          <p className="max-w-2xl text-sm leading-relaxed text-zinc-600">
             Preparamos um book completo avaliando cada link publicado para mostrar o que há de
             melhor em funcionamento, como navegar passo a passo e quais oportunidades cada solução
             gera para o seu negócio.
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1 self-start lg:self-auto">
+        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1 self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setViewMode('book')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               viewMode === 'book'
-                ? 'bg-zinc-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-white text-zinc-950 shadow-xs'
+                : 'text-zinc-600 hover:text-zinc-950'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
@@ -95,8 +95,8 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
             onClick={() => setViewMode('all')}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               viewMode === 'all'
-                ? 'bg-zinc-800 text-white'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-white text-zinc-950 shadow-xs'
+                : 'text-zinc-600 hover:text-zinc-950'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -118,8 +118,8 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                   onClick={() => setActiveIndex(idx)}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'border-emerald-500/50 bg-emerald-950/40 text-emerald-300'
-                      : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                      : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:text-zinc-950'
                   }`}
                 >
                   <span className="font-mono tabular-nums text-[11px]">
@@ -139,13 +139,13 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                   prev === 0 ? visibleProjects.length - 1 : prev - 1
                 )
               }
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
               aria-label="Projeto anterior no book"
               title="Projeto anterior"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="px-1.5 font-mono text-xs text-zinc-400 tabular-nums">
+            <span className="px-1.5 font-mono text-xs text-zinc-600 tabular-nums">
               {activeIndex + 1} / {visibleProjects.length}
             </span>
             <button
@@ -153,7 +153,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
               onClick={() =>
                 setActiveIndex((prev) => (prev + 1) % visibleProjects.length)
               }
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-300 transition-colors hover:border-zinc-700 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
               aria-label="Próximo projeto no book"
               title="Próximo projeto"
             >
@@ -185,18 +185,18 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
             <article
               key={`book-spread-${project.id}`}
               className={`grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch ${
-                viewMode === 'all' && loopIdx > 0 ? 'border-t border-zinc-800/80 pt-8' : ''
+                viewMode === 'all' && loopIdx > 0 ? 'border-t border-zinc-200 pt-8' : ''
               }`}
             >
               {/* Left Page: Book Image + Caption + Opportunities */}
               <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-                <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+                <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {book.artworkImage && (
-                    <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-950 px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3 py-2">
                       <span className="font-mono text-[10px] text-zinc-500">
                         CAPA DO PROJETO
                       </span>
-                      <div className="flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
+                      <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white p-0.5">
                         <button
                           type="button"
                           onClick={() =>
@@ -205,7 +205,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                           className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                             visualKind === 'screen'
                               ? 'bg-emerald-600 text-white'
-                              : 'text-zinc-400 hover:text-zinc-200'
+                              : 'text-zinc-600 hover:text-zinc-950'
                           }`}
                         >
                           Tela Real
@@ -218,7 +218,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                           className={`rounded px-2 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                             visualKind === 'artwork'
                               ? 'bg-emerald-600 text-white'
-                              : 'text-zinc-400 hover:text-zinc-200'
+                              : 'text-zinc-600 hover:text-zinc-950'
                           }`}
                         >
                           Arte do Book
@@ -227,7 +227,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                     </div>
                   )}
 
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-950">
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-zinc-100">
                     {!imgError ? (
                       <img
                         src={activePhotoSrc}
@@ -244,25 +244,25 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                         className="h-full w-full object-cover object-top"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-6 text-center">
-                        <BookOpen className="mb-2 h-8 w-8 text-emerald-400" />
-                        <p className="font-display text-lg font-semibold text-white">
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-100 via-white to-zinc-100 p-6 text-center">
+                        <BookOpen className="mb-2 h-8 w-8 text-emerald-600" />
+                        <p className="font-display text-lg font-semibold text-zinc-900">
                           {project.title}
                         </p>
-                        <p className="mt-1 font-mono text-xs text-zinc-400">{host}</p>
+                        <p className="mt-1 font-mono text-xs text-zinc-500">{host}</p>
                       </div>
                     )}
                   </div>
-                  <div className="border-t border-zinc-800/80 px-4 py-3">
-                    <p className="text-xs leading-relaxed text-zinc-300">
+                  <div className="border-t border-zinc-200 px-4 py-3">
+                    <p className="text-xs leading-relaxed text-zinc-600">
                       {book.imageCaption}
                     </p>
                   </div>
                 </div>
 
                 {/* Opportunities of this project */}
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/15 p-4 space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span>Oportunidades deste projeto</span>
                   </div>
@@ -270,9 +270,9 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                     {book.opportunities.map((opp, oIdx) => (
                       <li
                         key={`opp-${project.id}-${oIdx}`}
-                        className="flex items-start gap-2 text-xs leading-relaxed text-zinc-200"
+                        className="flex items-start gap-2 text-xs leading-relaxed text-zinc-700"
                       >
-                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                         <span>{opp}</span>
                       </li>
                     ))}
@@ -281,11 +281,11 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
               </div>
 
               {/* Right Page: Evaluation, What's Good & Step-by-Step Guide */}
-              <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-5 sm:p-6 lg:col-span-7">
+              <div className="flex flex-col justify-between gap-5 rounded-xl border border-zinc-200 bg-zinc-50/75 p-5 sm:p-6 lg:col-span-7">
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                      <span className="font-mono tabular-nums text-emerald-400">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+                      <span className="font-mono tabular-nums text-emerald-700">
                         Capítulo {String(realIndex + 1).padStart(2, '0')}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -294,28 +294,28 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                       <span className="font-mono text-zinc-500">{host}</span>
                     </div>
 
-                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950 [text-wrap:balance]">
                       {project.title}
                     </h3>
-                    <p className="text-sm font-medium text-emerald-300">{book.subtitle}</p>
-                    <p className="text-sm leading-relaxed text-zinc-300">
+                    <p className="text-sm font-medium text-emerald-700">{book.subtitle}</p>
+                    <p className="text-sm leading-relaxed text-zinc-700">
                       {project.description ? `${project.description} ` : ''}
                       {book.summary}
                     </p>
                   </div>
 
                   {/* Evaluation: What's Best */}
-                  <div className="space-y-2.5 border-t border-zinc-800/80 pt-4">
-                    <h4 className="font-display text-sm font-semibold text-white">
+                  <div className="space-y-2.5 border-t border-zinc-200 pt-4">
+                    <h4 className="font-display text-sm font-semibold text-zinc-900">
                       O que há de melhor neste projeto
                     </h4>
                     <ul className="space-y-2">
                       {book.highlights.map((item, hIdx) => (
                         <li
                           key={`hl-${project.id}-${hIdx}`}
-                          className="flex items-start gap-2 text-xs sm:text-sm leading-relaxed text-zinc-300"
+                          className="flex items-start gap-2 text-xs sm:text-sm leading-relaxed text-zinc-700"
                         >
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -323,17 +323,17 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                   </div>
 
                   {/* Step by Step for Visitors */}
-                  <div className="space-y-2.5 border-t border-zinc-800/80 pt-4">
-                    <h4 className="font-display text-sm font-semibold text-white">
+                  <div className="space-y-2.5 border-t border-zinc-200 pt-4">
+                    <h4 className="font-display text-sm font-semibold text-zinc-900">
                       Apresentação passo a passo para o visitante
                     </h4>
                     <ol className="space-y-2">
                       {book.steps.map((step, sIdx) => (
                         <li
                           key={`step-${project.id}-${sIdx}`}
-                          className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed text-zinc-300"
+                          className="flex items-start gap-2.5 text-xs sm:text-sm leading-relaxed text-zinc-700"
                         >
-                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-700 bg-zinc-900 font-mono text-[11px] font-semibold text-emerald-300 tabular-nums">
+                          <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-zinc-300 bg-white font-mono text-[11px] font-semibold text-emerald-700 tabular-nums">
                             {sIdx + 1}
                           </span>
                           <span>{step}</span>
@@ -344,12 +344,12 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                 </div>
 
                 {/* Action Controls */}
-                <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-800/80 pt-4">
+                <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4">
                   <a
                     href={safeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-500 whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 whitespace-nowrap shrink-0"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>Visitar projeto</span>
@@ -359,7 +359,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenFlash(project)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/35 px-4 py-2 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap shrink-0"
                     >
                       <Film className="h-3.5 w-3.5" />
                       <span>Flash Cinema</span>
@@ -369,7 +369,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onExpandProject(project)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:text-white whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 whitespace-nowrap shrink-0"
                   >
                     <Maximize2 className="h-3.5 w-3.5" />
                     <span>Ver tela grande</span>
@@ -378,7 +378,7 @@ export const ProjectBookSection: React.FC<ProjectBookSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartChatWithProject(project.title)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:text-white whitespace-nowrap shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:text-zinc-950 whitespace-nowrap shrink-0"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>Conversar sobre este projeto</span>

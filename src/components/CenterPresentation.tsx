@@ -114,7 +114,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     });
   };
 
-  const keepAlive = visibleProjects.length <= 24;
+  const keepAlive = visibleProjects.length <= 10;
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -214,7 +214,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   return (
     <section
       id="apresentacao"
-      className="flex flex-col gap-6 rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-7"
+      className="flex flex-col gap-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-7 shadow-sm"
     >
       {/* Split Header: Heading + Small Games Tab Left, Video / Upload Tab Right */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
@@ -222,15 +222,15 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 lg:col-span-7">
           <div className="space-y-2 text-left min-w-0">
             {config.topKicker && (
-              <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-400">
+              <p className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-emerald-600">
                 {config.topKicker}
               </p>
             )}
-            <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-white [text-wrap:balance]">
+            <h1 className="font-display text-4xl sm:text-6xl font-bold tracking-tight text-zinc-950 [text-wrap:balance]">
               {config.topTitle}
             </h1>
             {config.topDescription && (
-              <p className="max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-200">
+              <p className="max-w-prose text-xl sm:text-3xl font-semibold tracking-tight text-zinc-700">
                 {config.topDescription}
               </p>
             )}
@@ -239,13 +239,13 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
           {/* Small Side Tab: App de Jogos & Bet with Scrollable Bar + GAME Notification */}
           <aside
             aria-label="Aba App de Jogos"
-            className="w-full xl:w-[304px] shrink-0 overflow-hidden rounded-xl border border-sky-400/45 bg-zinc-950/90 shadow-[0_0_24px_rgba(56,189,248,0.16)]"
+            className="w-full xl:w-[304px] shrink-0 overflow-hidden rounded-xl border border-sky-300 bg-sky-50/55 shadow-[0_4px_20px_rgba(14,165,233,0.12)]"
           >
             <button
               type="button"
               onClick={() => setGamesTabOpen((prev) => !prev)}
               aria-expanded={gamesTabOpen}
-              className="flex w-full items-center justify-between gap-2 border-b border-sky-400/20 bg-gradient-to-r from-sky-950/70 via-zinc-900 to-blue-950/60 px-3 py-2 text-left transition-colors hover:from-sky-900/70"
+              className="flex w-full items-center justify-between gap-2 border-b border-sky-200 bg-gradient-to-r from-sky-50 via-white to-blue-50 px-3 py-2 text-left transition-colors hover:from-sky-100"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -253,27 +253,27 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   className="relative inline-flex h-3 w-3 shrink-0 items-center justify-center"
                 >
                   <span className="absolute inset-0 rounded-full bg-sky-400/70 blur-[2px] animate-blue-beacon" />
-                  <span className="relative h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_10px_#38bdf8]" />
+                  <span className="relative h-2 w-2 rounded-full bg-sky-500 shadow-[0_0_8px_#0ea5e9]" />
                 </span>
-                <Gamepad2 className="h-3.5 w-3.5 text-sky-300 shrink-0" />
-                <span className="font-display text-xs font-semibold text-white truncate">
+                <Gamepad2 className="h-3.5 w-3.5 text-sky-700 shrink-0" />
+                <span className="font-display text-xs font-semibold text-zinc-900 truncate">
                   App de Jogos
                 </span>
                 {gameProjects.length > 0 && (
-                  <span className="font-mono text-[10px] text-sky-300/90 tabular-nums shrink-0">
+                  <span className="font-mono text-[10px] text-sky-700 tabular-nums shrink-0">
                     ({gameProjects.length})
                   </span>
                 )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="rounded bg-sky-500/20 border border-sky-400/50 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.35)]">
+                <span className="rounded bg-sky-100 border border-sky-300 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-sky-800 shadow-xs">
                   GAME
                 </span>
                 {gamesTabOpen ? (
-                  <ChevronUp className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronUp className="h-3.5 w-3.5 text-zinc-500" />
                 ) : (
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
                 )}
               </div>
             </button>
@@ -289,30 +289,30 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                       {gameProjects.map((game) => (
                         <div
                           key={game.id}
-                          className="flex items-center gap-2 rounded-lg border border-sky-400/20 bg-zinc-900/80 p-2 transition-colors hover:border-sky-400/50"
+                          className="flex items-center gap-2 rounded-lg border border-sky-200 bg-white p-2 transition-colors hover:border-sky-400"
                         >
                           {game.thumbnailUrl ? (
                             <img
                               src={game.thumbnailUrl}
                               alt={game.title}
                               referrerPolicy="no-referrer"
-                              className="h-11 w-14 shrink-0 rounded-md border border-sky-400/25 object-cover bg-zinc-950"
+                              className="h-11 w-14 shrink-0 rounded-md border border-sky-200 object-cover bg-zinc-100"
                             />
                           ) : (
-                            <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-md border border-sky-400/25 bg-gradient-to-br from-sky-950/70 to-zinc-950 text-sky-300">
+                            <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-md border border-sky-200 bg-sky-50 text-sky-700">
                               <Gamepad2 className="h-4 w-4" />
                             </div>
                           )}
 
                           <div className="min-w-0 flex-1">
-                            <p className="font-mono text-[9px] text-sky-300 truncate">
+                            <p className="font-mono text-[9px] text-sky-700 truncate">
                               {game.category || 'Jogo / Bet'}
                             </p>
-                            <p className="font-display text-xs font-bold text-white truncate">
+                            <p className="font-display text-xs font-bold text-zinc-900 truncate">
                               {game.title}
                             </p>
                             {game.description && (
-                              <p className="text-[10px] text-zinc-400 line-clamp-1">
+                              <p className="text-[10px] text-zinc-600 line-clamp-1">
                                 {game.description}
                               </p>
                             )}
@@ -328,7 +328,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                               onClick={() =>
                                 void trackAnalyticsEvent('project_open', game.title)
                               }
-                              className="inline-flex h-7 items-center gap-1 rounded-md bg-sky-500 px-2 text-[10px] font-semibold text-zinc-950 transition-colors hover:bg-sky-400 whitespace-nowrap"
+                              className="inline-flex h-7 items-center gap-1 rounded-md bg-sky-600 px-2 text-[10px] font-semibold text-white transition-colors hover:bg-sky-700 whitespace-nowrap"
                               title={`Abrir ${game.title}`}
                             >
                               <ExternalLink className="h-3 w-3 shrink-0" />
@@ -337,7 +337,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                             <button
                               type="button"
                               onClick={() => onExpandProject(game)}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-sky-400/50 hover:text-white"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-sky-400 hover:text-zinc-950"
                               title={`Prévia de ${game.title}`}
                               aria-label={`Prévia de ${game.title}`}
                             >
@@ -348,14 +348,14 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
+                    <div className="flex items-center justify-between gap-2 border-t border-sky-200/80 pt-2">
                       <div className="flex items-center gap-1">
                         {gameProjects.length > 2 && (
                           <>
                             <button
                               type="button"
                               onClick={() => scrollGamesBar('up')}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-sky-400/40 hover:text-white"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 hover:border-sky-400 hover:text-zinc-950"
                               title="Rolar jogos para cima"
                               aria-label="Rolar jogos para cima"
                             >
@@ -364,7 +364,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                             <button
                               type="button"
                               onClick={() => scrollGamesBar('down')}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-sky-400/40 hover:text-white"
+                              className="inline-flex h-6 w-6 items-center justify-center rounded border border-zinc-200 bg-white text-zinc-600 hover:border-sky-400 hover:text-zinc-950"
                               title="Rolar jogos para baixo"
                               aria-label="Rolar jogos para baixo"
                             >
@@ -372,7 +372,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                             </button>
                           </>
                         )}
-                        <span className="font-mono text-[10px] text-zinc-400 tabular-nums">
+                        <span className="font-mono text-[10px] text-zinc-600 tabular-nums">
                           {gameProjects.length}{' '}
                           {gameProjects.length === 1 ? 'jogo' : 'jogos'}
                         </span>
@@ -381,7 +381,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                       <button
                         type="button"
                         onClick={openGamesManager}
-                        className="inline-flex items-center gap-1 rounded-md border border-sky-400/45 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500 hover:text-zinc-950 whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 rounded-md border border-sky-300 bg-sky-100 px-2.5 py-1 text-[11px] font-semibold text-sky-900 transition-colors hover:bg-sky-600 hover:text-white whitespace-nowrap shrink-0"
                       >
                         <Plus className="h-3 w-3" />
                         <span>Adicionar Jogo</span>
@@ -390,13 +390,13 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   </>
                 ) : (
                   <div className="space-y-2 text-left">
-                    <p className="text-[11px] leading-relaxed text-zinc-300">
-                      Barra rolante de <strong className="text-sky-300">Jogos &amp; Bet</strong> com notificação <strong className="text-sky-300">GAME</strong>. Adicione vários apps pelo painel.
+                    <p className="text-[11px] leading-relaxed text-zinc-700">
+                      Barra rolante de <strong className="text-sky-800">Jogos &amp; Bet</strong> com notificação <strong className="text-sky-800">GAME</strong>. Adicione vários apps pelo painel.
                     </p>
                     <button
                       type="button"
                       onClick={openGamesManager}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-[11px] font-semibold text-sky-200 transition-colors hover:bg-sky-500 hover:text-zinc-950"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-300 bg-sky-100 px-3 py-1.5 text-[11px] font-semibold text-sky-900 transition-colors hover:bg-sky-600 hover:text-white"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Adicionar App de Jogo</span>
@@ -410,10 +410,10 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
 
         {/* Right: Video Showcase & Post Video Tab */}
         <div className="lg:col-span-5">
-          <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-xl">
-            <div className="flex items-center justify-between gap-2 border-b border-zinc-800/90 bg-zinc-900/80 px-3.5 py-2">
-              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-zinc-100">
-                <Film className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-md">
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-3.5 py-2">
+              <span className="inline-flex min-w-0 items-center gap-2 text-xs font-semibold text-zinc-900">
+                <Film className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span className="truncate">
                   {config.videoTitle || 'Vídeo de Apresentação'}
                 </span>
@@ -437,7 +437,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                         order: 0,
                       })
                     }
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-950 text-zinc-200 transition-colors hover:border-emerald-500/50 hover:text-white"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-500 hover:text-zinc-950"
                     title="Ampliar vídeo"
                     aria-label="Ampliar vídeo"
                   >
@@ -447,7 +447,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAdminVideo}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:bg-emerald-600 hover:text-white whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap"
                 >
                   <Upload className="h-3 w-3 shrink-0" />
                   <span>{hasVideo ? 'Trocar vídeo' : 'Postar vídeo'}</span>
@@ -467,7 +467,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                       autoPlay
                       muted
                       playsInline
-                      preload="auto"
+                      preload="metadata"
                       onEnded={() => setVideoEnded(true)}
                       onPlay={() => setVideoEnded(false)}
                       className="h-full w-full bg-black object-contain"
@@ -535,20 +535,20 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
       {/* Manual Pull Showcase in the Center */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
+          <div className="flex items-center gap-2 text-xs font-medium text-zinc-600">
             {canScrollLeft && canScrollRight ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 text-emerald-700">
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Puxe para os lados para ver mais projetos</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </span>
             ) : canScrollRight ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 text-emerald-700">
                 <span>Puxe para este lado para ver os próximos projetos</span>
                 <ArrowRight className="h-4 w-4 animate-pulse" />
               </span>
             ) : canScrollLeft ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 text-emerald-700">
                 <ArrowLeft className="h-4 w-4 animate-pulse" />
                 <span>Puxe para este lado para voltar aos projetos</span>
               </span>
@@ -567,7 +567,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   type="button"
                   onClick={() => scrollByDirection('left')}
                   disabled={!canScrollLeft}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-30 disabled:pointer-events-none"
                   title="Ver projetos à esquerda"
                   aria-label="Ver projetos à esquerda"
                 >
@@ -577,7 +577,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                   type="button"
                   onClick={() => scrollByDirection('right')}
                   disabled={!canScrollRight}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white disabled:opacity-30 disabled:pointer-events-none"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-30 disabled:pointer-events-none"
                   title="Ver projetos à direita"
                   aria-label="Ver projetos à direita"
                 >
@@ -590,7 +590,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenFlash(visibleProjects[0])}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-2.5 text-xs font-medium text-emerald-300 transition-colors hover:border-emerald-400 hover:text-white whitespace-nowrap shrink-0"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap shrink-0"
                 title="Assistir apresentação Flash Cinema com música de suspense"
               >
                 <Film className="h-3.5 w-3.5" />
@@ -601,7 +601,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             <button
               type="button"
               onClick={onOpenAdminProjects}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 text-zinc-200 transition-colors hover:border-zinc-700 hover:text-white"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
               title="Entrar com senha para postar ou editar projetos"
               aria-label="Entrar com senha para postar ou editar projetos"
             >
@@ -611,7 +611,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         </div>
 
         {visibleProjects.length > 0 ? (
-          <div className="relative rounded-xl border border-zinc-800/80 bg-zinc-950/40 py-4">
+          <div className="relative rounded-xl border border-zinc-200 bg-zinc-50/75 py-4">
             {/* Floating Left Directional Arrow */}
             {canScrollLeft && (
               <button
@@ -619,7 +619,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                 onClick={() => scrollByDirection('left')}
                 aria-label="Puxar projetos para a esquerda"
                 title="Puxar projetos para a esquerda"
-                className="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-xl backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+                className="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
@@ -632,7 +632,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                 onClick={() => scrollByDirection('right')}
                 aria-label="Puxar projetos para a direita"
                 title="Puxar projetos para a direita"
-                className="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-950/90 text-emerald-300 shadow-xl backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-400 hover:text-white"
+                className="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
@@ -657,7 +657,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
                     project={item}
                     onExpand={onExpandProject}
                     onOpenFlash={onOpenFlash}
-                    lazyMount={idx >= 12}
+                    lazyMount={idx >= 2}
                     keepAlive={keepAlive}
                     canAutoLoad
                     viewerRootRef={scrollRef}
@@ -668,12 +668,12 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950/50 p-7 text-center">
-            <p className="text-sm text-zinc-400">Nenhum link postado ainda</p>
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-7 text-center">
+            <p className="text-sm text-zinc-600">Nenhum link postado ainda</p>
             <button
               type="button"
               onClick={onOpenAdminProjects}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
             >
               Postar link
             </button>
@@ -683,14 +683,14 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
 
       {/* Bottom Description */}
       {(config.bottomTitle || config.bottomDescription) && (
-        <div className="space-y-2 border-t border-zinc-800/80 pt-5 text-center">
+        <div className="space-y-2 border-t border-zinc-200 pt-5 text-center">
           {config.bottomTitle && (
-            <h2 className="font-display text-lg font-semibold tracking-tight text-zinc-100 [text-wrap:balance]">
+            <h2 className="font-display text-lg font-semibold tracking-tight text-zinc-900 [text-wrap:balance]">
               {config.bottomTitle}
             </h2>
           )}
           {config.bottomDescription && (
-            <p className="mx-auto max-w-prose text-sm leading-relaxed text-zinc-300 whitespace-pre-line">
+            <p className="mx-auto max-w-prose text-sm leading-relaxed text-zinc-600 whitespace-pre-line">
               {config.bottomDescription}
             </p>
           )}
@@ -700,16 +700,16 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
       {/* WhatsApp Direct Contact Block */}
       <div
         id="contato"
-        className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-4 sm:p-5"
+        className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 sm:p-5"
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <div>
-            <p className="font-display text-sm font-semibold text-white">
+            <p className="font-display text-sm font-semibold text-zinc-900">
               Gostou dos projetos apresentados?
             </p>
-            <p className="mt-0.5 text-xs text-zinc-300">
+            <p className="mt-0.5 text-xs text-zinc-600">
               Chame diretamente no nosso WhatsApp{' '}
-              <span className="font-mono font-medium text-emerald-300 tabular-nums">
+              <span className="font-mono font-medium text-emerald-700 tabular-nums">
                 {config.whatsappDisplay}
               </span>
             </p>
@@ -721,7 +721,7 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => void trackAnalyticsEvent('whatsapp_click', 'WhatsApp Principal')}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 whitespace-nowrap shrink-0"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 whitespace-nowrap shrink-0"
             >
               <MessageCircle className="h-4 w-4" />
               <span>{config.whatsappCtaLabel || 'Falar no WhatsApp'}</span>
@@ -730,11 +730,11 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
             <button
               type="button"
               onClick={handleCopyNumber}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 whitespace-nowrap shrink-0"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
                   <span>Número copiado</span>
                 </>
               ) : (

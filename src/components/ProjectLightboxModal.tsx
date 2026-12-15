@@ -57,29 +57,29 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 sm:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-3 sm:p-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={`Visualização de ${project.title}`}
       onClick={onClose}
     >
       <div
-        className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950"
+        className="flex h-[94vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-900/80 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-50 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="hidden sm:flex items-center gap-1.5 shrink-0" aria-hidden="true">
-              <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-              <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
-              <span className="h-2.5 w-2.5 rounded-full bg-zinc-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+              <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
+              <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-display text-sm font-semibold text-white truncate">
+              <h3 className="font-display text-sm font-semibold text-zinc-900 truncate">
                 {project.title}
               </h3>
-              <p className="font-mono text-xs text-zinc-400 truncate">
+              <p className="font-mono text-xs text-zinc-500 truncate">
                 {displayHost}
               </p>
             </div>
@@ -89,20 +89,20 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
             <button
               type="button"
               onClick={() => setMode((m) => (m === 'live' ? 'poster' : 'live'))}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50 whitespace-nowrap shrink-0"
             >
               {mode === 'live' ? 'Ver Capa' : 'Ver Ao Vivo'}
             </button>
 
             {mode === 'live' && !isDirectVideoLink && (
-              <div className="hidden sm:flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
+              <div className="hidden sm:flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-1">
                 <button
                   type="button"
                   onClick={() => setDevice('desktop')}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     device === 'desktop'
-                      ? 'bg-zinc-800 text-white'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-zinc-950 shadow-2xs'
+                      : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   <Monitor className="h-3.5 w-3.5" />
@@ -113,8 +113,8 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
                   onClick={() => setDevice('mobile')}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     device === 'mobile'
-                      ? 'bg-zinc-800 text-white'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-white text-zinc-950 shadow-2xs'
+                      : 'text-zinc-600 hover:text-zinc-950'
                   }`}
                 >
                   <Smartphone className="h-3.5 w-3.5" />
@@ -127,7 +127,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               <span>Abrir site</span>
@@ -136,7 +136,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
               aria-label="Fechar visualização"
             >
               <X className="h-4 w-4" />
@@ -145,14 +145,14 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex flex-1 items-center justify-center overflow-auto bg-zinc-950 p-3 sm:p-5">
+        <div className="flex flex-1 items-center justify-center overflow-auto bg-zinc-100 p-3 sm:p-5">
           {mode === 'live' ? (
             isDirectVideoLink ? (
               parsedVideo.kind === 'youtube' || parsedVideo.kind === 'vimeo' ? (
-                <div className="relative h-full w-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+                <div className="relative h-full w-full overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {!iframeLoaded && (
-                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-zinc-950 text-xs text-zinc-300">
-                      <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
+                    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white text-xs text-zinc-700">
+                      <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
                       <span>Carregando vídeo...</span>
                     </div>
                   )}
@@ -175,25 +175,25 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
                   autoPlay
                   playsInline
                   preload="metadata"
-                  className="max-h-full max-w-full rounded-xl border border-zinc-800 bg-black"
+                  className="max-h-full max-w-full rounded-xl border border-zinc-200 bg-black"
                 />
               )
             ) : (
               <div
-                className={`relative h-full overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 transition-all duration-200 ${
+                className={`relative h-full overflow-hidden rounded-xl border border-zinc-200 bg-white transition-all duration-200 ${
                   device === 'mobile' ? 'w-full max-w-[390px]' : 'w-full'
                 }`}
               >
                 {!iframeLoaded && (
-                  <div className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-xs text-zinc-200 shadow-lg">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+                  <div className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg border border-zinc-200 bg-white/95 px-3 py-1.5 text-xs text-zinc-800 shadow-lg">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
                     <span>Carregando...</span>
                     {slowLoad && (
                       <a
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-1 font-medium text-emerald-400 hover:text-emerald-300 underline"
+                        className="ml-1 font-medium text-emerald-700 hover:text-emerald-600 underline"
                       >
                         Abrir em nova aba
                       </a>
@@ -207,7 +207,7 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
                   referrerPolicy="no-referrer"
                   sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   onLoad={() => setIframeLoaded(true)}
-                  className="h-full w-full border-0 bg-transparent"
+                  className="h-full w-full border-0 bg-white"
                 />
               </div>
             )
@@ -217,13 +217,13 @@ export const ProjectLightboxModal: React.FC<ProjectLightboxModalProps> = ({
               alt={project.title}
               decoding="async"
               referrerPolicy="no-referrer"
-              className="max-h-full max-w-full rounded-xl border border-zinc-800 object-contain"
+              className="max-h-full max-w-full rounded-xl border border-zinc-200 object-contain"
             />
           ) : (
             <div className="flex flex-col items-center justify-center text-center">
-              <Globe className="mb-3 h-10 w-10 text-zinc-600" />
-              <p className="font-display text-lg font-semibold text-white">{project.title}</p>
-              <p className="mt-1 text-sm text-zinc-400">{project.description}</p>
+              <Globe className="mb-3 h-10 w-10 text-zinc-400" />
+              <p className="font-display text-lg font-semibold text-zinc-900">{project.title}</p>
+              <p className="mt-1 text-sm text-zinc-600">{project.description}</p>
             </div>
           )}
         </div>

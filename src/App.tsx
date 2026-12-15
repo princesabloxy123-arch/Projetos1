@@ -1,19 +1,12 @@
 import { Lock, Mail, MessageCircle } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
-import { ClientChatWidget } from './components/ClientChatWidget';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { FlashFloatingWidget } from './components/FlashFloatingWidget';
-import { FlashPresentationSection } from './components/FlashPresentationSection';
 import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
-import { LiveViewersCounter } from './components/LiveViewersCounter';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
-import { PollAndContactSection } from './components/PollAndContactSection';
-import { ProjectBookSection } from './components/ProjectBookSection';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
-import { StoryAndReviewsFooter } from './components/StoryAndReviewsFooter';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { CONTACT_EMAIL } from './data/projectBookData';
 import {
@@ -34,7 +27,107 @@ const ProjectLightboxModal = lazy(() =>
   }))
 );
 
+const FlashPresentationSection = lazy(() =>
+  import('./components/FlashPresentationSection').then((m) => ({
+    default: m.FlashPresentationSection,
+  }))
+);
+
+const ProjectBookSection = lazy(() =>
+  import('./components/ProjectBookSection').then((m) => ({
+    default: m.ProjectBookSection,
+  }))
+);
+
+const PollAndContactSection = lazy(() =>
+  import('./components/PollAndContactSection').then((m) => ({
+    default: m.PollAndContactSection,
+  }))
+);
+
+const StoryAndReviewsFooter = lazy(() =>
+  import('./components/StoryAndReviewsFooter').then((m) => ({
+    default: m.StoryAndReviewsFooter,
+  }))
+);
+
+const ClientChatWidget = lazy(() =>
+  import('./components/ClientChatWidget').then((m) => ({
+    default: m.ClientChatWidget,
+  }))
+);
+
 const CACHE_KEY = 'vitrine_public_portfolio_v1';
+
+interface DeferredSectionProps {
+  forceMount?: boolean;
+  placeholderClassName: string;
+  children: React.ReactNode;
+}
+
+const DeferredSection: React.FC<DeferredSectionProps> = ({
+  forceMount = false,
+  placeholderClassName,
+  children,
+}) => {
+  const [mounted, setMounted] = useState(forceMount);
+  const holderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (forceMount) {
+      setMounted(true);
+    }
+  }, [forceMount]);
+
+  useEffect(() => {
+    if (mounted) return;
+    const el = holderRef.current;
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+    let io: IntersectionObserver | undefined;
+
+    const reveal = () => setMounted(true);
+
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            reveal();
+            io?.disconnect();
+          }
+        },
+        { rootMargin: '420px 0px' }
+      );
+      io.observe(el);
+    }
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(reveal, { timeout: 1100 });
+    } else {
+      timerId = window.setTimeout(reveal, 750);
+    }
+
+    return () => {
+      io?.disconnect();
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [mounted]);
+
+  if (!mounted) {
+    return <div ref={holderRef} className={placeholderClassName} aria-hidden="true" />;
+  }
+
+  return (
+    <div className="below-fold-section">
+      <Suspense fallback={<div className={placeholderClassName} />}>{children}</Suspense>
+    </div>
+  );
+};
 
 function readCachedConfig(): PortfolioConfig {
   try {
@@ -79,41 +172,41 @@ export default function App() {
   const [chatOpenSignal, setChatOpenSignal] = useState(0);
   const [flashProjectId, setFlashProjectId] = useState<string | null>(null);
   const [flashOpenSignal, setFlashOpenSignal] = useState(0);
+  const [chatMounted, setChatMounted] = useState(false);
 
   useEffect(() => {
-    const seen = new Set<string>();
-    const links: HTMLLinkElement[] = [];
-    for (const project of config.projects) {
-      if (!project.visible || !project.url) continue;
-      try {
-        const origin = new URL(project.url).origin;
-        if (origin.startsWith('http') && !seen.has(origin) && seen.size < 24) {
-          seen.add(origin);
-          if (!document.head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) {
-            const dns = document.createElement('link');
-            dns.rel = 'dns-prefetch';
-            dns.href = origin;
-            const pre = document.createElement('link');
-            pre.rel = 'preconnect';
-            pre.href = origin;
-            pre.crossOrigin = 'anonymous';
-            document.head.append(dns, pre);
-            links.push(dns, pre);
-          }
-        }
-      } catch {
-        // ignore invalid urls
-      }
+    if (chatOpenSignal > 0) {
+      setChatMounted(true);
     }
+  }, [chatOpenSignal]);
+
+  useEffect(() => {
+    if (chatMounted) return;
+    let timerId: number | undefined;
+    let idleId: number | undefined;
+    const mountChat = () => setChatMounted(true);
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(mountChat, { timeout: 1000 });
+    } else {
+      timerId = window.setTimeout(mountChat, 700);
+    }
+
     return () => {
-      for (const link of links) {
-        link.remove();
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
       }
     };
-  }, [config.projects]);
+  }, [chatMounted]);
 
   useEffect(() => {
     let active = true;
+    let analyticsIdleId: number | undefined;
+    let analyticsTimerId: number | undefined;
+
     const loadServerOverlay = async () => {
       try {
         const res = await fetch('/api/portfolio', { cache: 'no-store' });
@@ -127,38 +220,53 @@ export default function App() {
       return null;
     };
 
-    Promise.allSettled([
-      import('./firebase').then(({ fetchPublicPortfolio }) => fetchPublicPortfolio()),
-      loadServerOverlay(),
-    ]).then(([remoteRes, serverRes]) => {
-      if (!active) return;
-      const data =
-        remoteRes.status === 'fulfilled' ? remoteRes.value : DEFAULT_PORTFOLIO_CONFIG;
-      const serverData = serverRes.status === 'fulfilled' ? serverRes.value : null;
-      const merged: PortfolioConfig = {
-        ...data,
-        videoUrl:
-          serverData?.videoUrl ||
-          data.videoUrl ||
-          DEFAULT_PORTFOLIO_CONFIG.videoUrl,
-        videoTitle: serverData?.videoTitle || data.videoTitle,
-        projects:
-          Array.isArray(serverData?.projects) && serverData.projects.length > 0
-            ? enrichAndMergeShowcaseProjects(serverData.projects)
-            : data.projects,
-      };
-      setConfig(merged);
-      writeCachedConfig(merged);
-    });
-    const preloadTimer = window.setTimeout(() => {
-      void import('./components/ProjectLightboxModal');
-    }, 120);
+    const syncTimer = window.setTimeout(() => {
+      Promise.allSettled([
+        import('./firebase').then(({ fetchPublicPortfolio }) => fetchPublicPortfolio()),
+        loadServerOverlay(),
+      ]).then(([remoteRes, serverRes]) => {
+        if (!active) return;
+        const data =
+          remoteRes.status === 'fulfilled' ? remoteRes.value : DEFAULT_PORTFOLIO_CONFIG;
+        const serverData = serverRes.status === 'fulfilled' ? serverRes.value : null;
+        const merged: PortfolioConfig = {
+          ...data,
+          videoUrl:
+            serverData?.videoUrl ||
+            data.videoUrl ||
+            DEFAULT_PORTFOLIO_CONFIG.videoUrl,
+          videoTitle: serverData?.videoTitle || data.videoTitle,
+          projects:
+            Array.isArray(serverData?.projects) && serverData.projects.length > 0
+              ? enrichAndMergeShowcaseProjects(serverData.projects)
+              : data.projects,
+        };
+        setConfig(merged);
+        writeCachedConfig(merged);
+      });
+    }, 60);
 
-    trackPageViewOncePerSession();
+    const runAnalytics = () => {
+      if (active) {
+        trackPageViewOncePerSession();
+      }
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      analyticsIdleId = window.requestIdleCallback(runAnalytics, { timeout: 1500 });
+    } else {
+      analyticsTimerId = window.setTimeout(runAnalytics, 900);
+    }
 
     return () => {
       active = false;
-      window.clearTimeout(preloadTimer);
+      window.clearTimeout(syncTimer);
+      if (analyticsIdleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(analyticsIdleId);
+      }
+      if (analyticsTimerId !== undefined) {
+        window.clearTimeout(analyticsTimerId);
+      }
     };
   }, []);
 
@@ -188,7 +296,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
+      <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
         <TopDeploymentsBar />
         <PWAInstallBanner />
 
@@ -204,7 +312,6 @@ export default function App() {
           <div className="flex flex-col gap-2.5">
             <MonetizeTickerBar />
             <GamesCommunityTickerBar />
-            <LiveViewersCounter />
           </div>
 
           <CenterPresentation
@@ -225,27 +332,40 @@ export default function App() {
             onOpenFlash={handleOpenFlash}
           />
 
-          <FlashPresentationSection
-            projects={config.projects}
-            viewerPaused={Boolean(expandedProject)}
-            onExpandProject={handleExpandProject}
-            onStartChatWithProject={handleStartChatWithProject}
-          />
+          <DeferredSection
+            forceMount={flashOpenSignal > 0}
+            placeholderClassName="min-h-[460px] rounded-2xl border border-zinc-200 bg-zinc-50"
+          >
+            <FlashPresentationSection
+              projects={config.projects}
+              selectedProjectId={flashProjectId}
+              openSignal={flashOpenSignal}
+              viewerPaused={Boolean(expandedProject)}
+              onExpandProject={handleExpandProject}
+              onStartChatWithProject={handleStartChatWithProject}
+            />
+          </DeferredSection>
 
-          <ProjectBookSection
-            projects={config.projects}
-            onExpandProject={handleExpandProject}
-            onStartChatWithProject={handleStartChatWithProject}
-            onOpenFlash={handleOpenFlash}
-          />
+          <DeferredSection placeholderClassName="min-h-[420px] rounded-2xl border border-zinc-200 bg-zinc-50">
+            <ProjectBookSection
+              projects={config.projects}
+              onExpandProject={handleExpandProject}
+              onStartChatWithProject={handleStartChatWithProject}
+              onOpenFlash={handleOpenFlash}
+            />
+          </DeferredSection>
 
-          <PollAndContactSection projects={config.projects} />
+          <DeferredSection placeholderClassName="min-h-[360px] rounded-2xl border border-zinc-200 bg-zinc-50">
+            <PollAndContactSection projects={config.projects} />
+          </DeferredSection>
 
-          <StoryAndReviewsFooter projects={config.projects} />
+          <DeferredSection placeholderClassName="min-h-[340px] rounded-2xl border border-zinc-200 bg-zinc-50">
+            <StoryAndReviewsFooter projects={config.projects} />
+          </DeferredSection>
         </main>
 
-        <footer className="border-t border-zinc-800/80 bg-zinc-950/70">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 text-xs text-zinc-400">
+        <footer className="border-t border-zinc-200 bg-zinc-50">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 text-xs text-zinc-600">
             <span>
               Projetos Raimundo Netto · Macapá (AP) para todo o Brasil
             </span>
@@ -253,9 +373,9 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-3">
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="inline-flex items-center gap-1.5 font-mono text-zinc-300 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 font-mono text-zinc-700 hover:text-zinc-950 transition-colors"
               >
-                <Mail className="h-3.5 w-3.5 text-emerald-400" />
+                <Mail className="h-3.5 w-3.5 text-emerald-600" />
                 <span>{CONTACT_EMAIL}</span>
               </a>
               <a
@@ -263,7 +383,7 @@ export default function App() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => void trackAnalyticsEvent('whatsapp_click', 'WhatsApp Rodapé')}
-                className="inline-flex items-center gap-1.5 font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-600 transition-colors"
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span className="tabular-nums">{config.whatsappDisplay}</span>
@@ -271,7 +391,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openAdmin('projects')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0"
               >
                 <Lock className="h-3 w-3" />
                 <span>Painel Admin</span>
@@ -280,21 +400,18 @@ export default function App() {
           </div>
         </footer>
 
-        <FlashFloatingWidget
-          projects={config.projects}
-          selectedProjectId={flashProjectId}
-          openSignal={flashOpenSignal}
-          viewerPaused={Boolean(expandedProject)}
-        />
-
-        <ClientChatWidget
-          projects={config.projects}
-          preselectedProject={chatProject}
-          openSignal={chatOpenSignal}
-        />
+        {chatMounted && (
+          <Suspense fallback={null}>
+            <ClientChatWidget
+              projects={config.projects}
+              preselectedProject={chatProject}
+              openSignal={chatOpenSignal}
+            />
+          </Suspense>
+        )}
 
         {expandedProject && (
-          <Suspense fallback={<div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />}>
+          <Suspense fallback={<div className="fixed inset-0 z-50 bg-zinc-900/45 backdrop-blur-sm" />}>
             <ProjectLightboxModal
               project={expandedProject}
               onClose={() => setExpandedProject(null)}

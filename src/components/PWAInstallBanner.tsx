@@ -43,22 +43,22 @@ export const PWAInstallBanner: React.FC = () => {
       <div
         role="region"
         aria-label="Instalador do aplicativo"
-        className="w-full border-b border-emerald-500/20 bg-zinc-950/95 px-3 py-2"
+        className="w-full border-b border-zinc-200 bg-white px-3 py-2"
       >
         <div className="mx-auto flex max-w-3xl items-center justify-center">
-          <div className="flex w-full sm:w-auto items-center justify-between sm:justify-center gap-3 rounded-xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/65 via-zinc-900 to-emerald-950/65 px-3.5 py-2 shadow-[0_0_24px_rgba(16,185,129,0.2)]">
+          <div className="flex w-full sm:w-auto items-center justify-between sm:justify-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 shadow-sm">
             <div className="flex items-center gap-2.5 min-w-0">
               {/* Glowing emerald notification light */}
               <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-80" />
-                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-600 shadow-[0_0_10px_rgba(5,150,105,0.45)]" />
               </span>
 
               <div className="min-w-0 text-left">
-                <p className="truncate text-xs font-semibold text-white">
+                <p className="truncate text-xs font-semibold text-zinc-900">
                   Instalar App — Projetos Raimundo Netto
                 </p>
-                <p className="hidden sm:block text-[11px] text-emerald-300/90">
+                <p className="hidden sm:block text-[11px] text-emerald-800">
                   {isInstallable
                     ? 'Pronto para instalar na tela inicial do seu aparelho'
                     : 'Adicione na tela inicial para abrir em tela cheia'}
@@ -70,7 +70,7 @@ export const PWAInstallBanner: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleInstallClick()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-[0_0_16px_rgba(16,185,129,0.4)] transition-colors hover:bg-emerald-400 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>Instalar App</span>
@@ -81,7 +81,7 @@ export const PWAInstallBanner: React.FC = () => {
                 onClick={handleDismiss}
                 aria-label="Ocultar aviso de instalação"
                 title="Ocultar"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-white"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition-colors hover:border-zinc-300 hover:text-zinc-900"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -92,26 +92,26 @@ export const PWAInstallBanner: React.FC = () => {
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Como instalar o aplicativo"
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-950 p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-950/50 text-emerald-400">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700">
                   <Smartphone className="h-4 w-4" />
                 </span>
                 <div>
-                  <h3 className="font-display text-base font-semibold text-white">
+                  <h3 className="font-display text-base font-semibold text-zinc-900">
                     Instalar no Celular ou PC
                   </h3>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-zinc-500">
                     Projetos Raimundo Netto
                   </p>
                 </div>
@@ -121,15 +121,15 @@ export const PWAInstallBanner: React.FC = () => {
                 type="button"
                 onClick={() => setShowGuide(false)}
                 aria-label="Fechar instruções"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 text-zinc-600 hover:text-zinc-900"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {isIOS ? (
-              <div className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-xs leading-relaxed text-zinc-200">
-                <p className="flex items-center gap-2 font-semibold text-emerald-400">
+              <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs leading-relaxed text-zinc-700">
+                <p className="flex items-center gap-2 font-semibold text-emerald-700">
                   <Share className="h-3.5 w-3.5" />
                   <span>No iPhone ou iPad (Safari):</span>
                 </p>
@@ -141,8 +141,8 @@ export const PWAInstallBanner: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-xs leading-relaxed text-zinc-200">
-                <p className="font-semibold text-emerald-400">
+              <div className="space-y-2.5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-xs leading-relaxed text-zinc-700">
+                <p className="font-semibold text-emerald-700">
                   No Android (Chrome) ou Computador (Chrome / Edge):
                 </p>
                 <p>
@@ -152,7 +152,7 @@ export const PWAInstallBanner: React.FC = () => {
                   2. Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.
                 </p>
                 {isEmbedded && (
-                  <p className="pt-1 text-[11px] text-zinc-400">
+                  <p className="pt-1 text-[11px] text-zinc-500">
                     Você está vendo em janela incorporada. Abra em uma nova aba do navegador para ativar a instalação direta.
                   </p>
                 )}
@@ -165,7 +165,7 @@ export const PWAInstallBanner: React.FC = () => {
                   href={currentHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>Abrir no Navegador</span>
@@ -174,7 +174,7 @@ export const PWAInstallBanner: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
               >
                 Fechar
               </button>
@@ -194,9 +194,9 @@ export const OfflineIndicator: React.FC = () => {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-950/95 px-3 py-1.5 text-xs font-medium text-amber-200 shadow-xl"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 shadow-lg"
     >
-      <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+      <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
       <span>Modo offline — exibindo dados em cache</span>
     </div>
   );

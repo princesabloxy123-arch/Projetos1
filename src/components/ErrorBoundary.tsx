@@ -25,12 +25,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#09090B] p-6 text-center text-zinc-100">
-          <div className="max-w-md space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-            <h1 className="font-display text-xl font-bold text-white">
+        <div className="flex min-h-screen items-center justify-center bg-white p-6 text-center text-zinc-900">
+          <div className="max-w-md space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-6 shadow-sm">
+            <h1 className="font-display text-xl font-bold text-zinc-900">
               Algo inesperado aconteceu
             </h1>
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-zinc-600">
               Recarregue a página para continuar visualizando os projetos.
             </p>
             <button
