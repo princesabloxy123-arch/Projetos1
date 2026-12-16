@@ -160,8 +160,8 @@ export const DEFAULT_PORTFOLIO_CONFIG: PortfolioConfig = {
   bottomTitle: 'Gostou do nosso trabalho?',
   bottomDescription:
     'Entre em contato diretamente pelo WhatsApp para conversar sobre o seu projeto.',
-  whatsappNumber: '5596981154517',
-  whatsappDisplay: '(96) 98115-4517',
+  whatsappNumber: '5596981153517',
+  whatsappDisplay: '(96) 98115-3517',
   whatsappMessage:
     'Olá! Vi seus projetos na vitrine e gostei muito do trabalho. Gostaria de conversar sobre um serviço!',
   whatsappCtaLabel: 'Falar no WhatsApp',

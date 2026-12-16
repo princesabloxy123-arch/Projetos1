@@ -1,4 +1,4 @@
-import { Lock, Mail, MessageCircle } from 'lucide-react';
+import { Bot, Lock, Mail, MessageCircle } from 'lucide-react';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
@@ -19,6 +19,12 @@ import { buildWhatsappHref } from './utils/video';
 
 const AdminModal = lazy(() =>
   import('./components/AdminModal').then((m) => ({ default: m.AdminModal }))
+);
+
+const FacebookAgentModal = lazy(() =>
+  import('./components/FacebookAgentModal').then((m) => ({
+    default: m.FacebookAgentModal,
+  }))
 );
 
 const ProjectLightboxModal = lazy(() =>
@@ -141,10 +147,22 @@ function readCachedConfig(): PortfolioConfig {
           !/^\/uploads\/apresentacao-179691/.test(parsed.videoUrl)
             ? parsed.videoUrl
             : DEFAULT_PORTFOLIO_CONFIG.videoUrl;
+        const safeWhatsappNumber =
+          typeof parsed.whatsappNumber === 'string' &&
+          !parsed.whatsappNumber.includes('981154517')
+            ? parsed.whatsappNumber
+            : DEFAULT_PORTFOLIO_CONFIG.whatsappNumber;
+        const safeWhatsappDisplay =
+          typeof parsed.whatsappDisplay === 'string' &&
+          !parsed.whatsappDisplay.includes('98115-4517')
+            ? parsed.whatsappDisplay
+            : DEFAULT_PORTFOLIO_CONFIG.whatsappDisplay;
         return {
           ...DEFAULT_PORTFOLIO_CONFIG,
           ...parsed,
           videoUrl: safeVideoUrl,
+          whatsappNumber: safeWhatsappNumber,
+          whatsappDisplay: safeWhatsappDisplay,
           projects: enrichAndMergeShowcaseProjects(parsed.projects),
         };
       }
@@ -168,6 +186,7 @@ export default function App() {
   const [expandedProject, setExpandedProject] = useState<ProjectItem | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>('projects');
+  const [fbAgentOpen, setFbAgentOpen] = useState(false);
   const [chatProject, setChatProject] = useState<string | null>(null);
   const [chatOpenSignal, setChatOpenSignal] = useState(0);
   const [flashProjectId, setFlashProjectId] = useState<string | null>(null);
@@ -236,6 +255,14 @@ export default function App() {
             data.videoUrl ||
             DEFAULT_PORTFOLIO_CONFIG.videoUrl,
           videoTitle: serverData?.videoTitle || data.videoTitle,
+          whatsappNumber:
+            serverData?.whatsappNumber ||
+            data.whatsappNumber ||
+            DEFAULT_PORTFOLIO_CONFIG.whatsappNumber,
+          whatsappDisplay:
+            serverData?.whatsappDisplay ||
+            data.whatsappDisplay ||
+            DEFAULT_PORTFOLIO_CONFIG.whatsappDisplay,
           projects:
             Array.isArray(serverData?.projects) && serverData.projects.length > 0
               ? enrichAndMergeShowcaseProjects(serverData.projects)
@@ -390,6 +417,14 @@ export default function App() {
               </a>
               <button
                 type="button"
+                onClick={() => setFbAgentOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition-colors hover:border-sky-600 hover:bg-sky-600 hover:text-white whitespace-nowrap shrink-0"
+              >
+                <Bot className="h-3 w-3" />
+                <span>Agente Facebook</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => openAdmin('projects')}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 whitespace-nowrap shrink-0"
               >
@@ -430,6 +465,16 @@ export default function App() {
                 writeCachedConfig(nextConfig);
               }}
               onClose={() => setAdminOpen(false)}
+            />
+          </Suspense>
+        )}
+
+        {fbAgentOpen && (
+          <Suspense fallback={null}>
+            <FacebookAgentModal
+              isOpen={fbAgentOpen}
+              portfolioConfig={config}
+              onClose={() => setFbAgentOpen(false)}
             />
           </Suspense>
         )}

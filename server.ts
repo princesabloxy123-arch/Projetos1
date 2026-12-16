@@ -12,6 +12,7 @@ import type {
   PortfolioConfig,
   ProjectItem,
 } from './src/types.ts';
+import { registerFacebookAgentRoutes } from './server/fbAgent.ts';
 
 dotenv.config();
 
@@ -799,6 +800,12 @@ async function startServer() {
       res.json({ url: publicUrl, config: updatedConfig });
     }
   );
+
+  registerFacebookAgentRoutes(app, {
+    dataDir: DATA_DIR,
+    sessionSecret: SESSION_SECRET,
+    readPortfolio,
+  });
 
   app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const status =

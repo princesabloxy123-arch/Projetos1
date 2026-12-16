@@ -2,8 +2,8 @@ import type { ProjectItem, ProjectReview } from '../types';
 import { getDisplayHost } from '../utils/video';
 
 export const CONTACT_EMAIL = 'nettoraimundo962@gmail.com';
-export const CHAT_WHATSAPP_NUMBER = '5596981154517';
-export const CHAT_WHATSAPP_DISPLAY = '(96) 98115-4517';
+export const CHAT_WHATSAPP_NUMBER = '5596981153517';
+export const CHAT_WHATSAPP_DISPLAY = '(96) 98115-3517';
 
 export type CinemaScoreMood =
   | 'sci-fi-suspense'

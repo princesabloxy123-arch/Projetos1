@@ -96,3 +96,59 @@ export interface AnalyticsEventRecord extends AnalyticsEventInput {
   createdAtMs: number;
 }
 
+export type FbPostKind = 'post' | 'reel';
+export type FbRecurrence = 'once' | 'daily' | 'every_3_days' | 'weekly';
+export type FbPostStatus = 'draft' | 'scheduled' | 'published' | 'failed';
+
+export interface FbScheduledPost {
+  id: string;
+  kind: FbPostKind;
+  topic: string;
+  caption: string;
+  reelScript: string;
+  firstComment: string;
+  videoUrl: string;
+  ctaTarget: 'vitrine' | 'games' | 'whatsapp';
+  recurrence: FbRecurrence;
+  scheduledAtIso: string;
+  status: FbPostStatus;
+  metaPostId?: string;
+  lastError?: string;
+  publishedAtIso?: string;
+  createdAtIso: string;
+}
+
+export interface FbAutoReplyLog {
+  id: string;
+  channel: 'comment' | 'messenger' | 'simulation';
+  senderName: string;
+  incomingText: string;
+  replyText: string;
+  status: 'sent' | 'simulated' | 'error';
+  errorDetail?: string;
+  createdAtIso: string;
+}
+
+export interface FbAgentPublicConfig {
+  pageId: string;
+  pageName: string;
+  showcaseUrl: string;
+  gamesHighlightText: string;
+  whatsappUrl: string;
+  autoReplyComments: boolean;
+  autoReplyMessenger: boolean;
+  commentKeywords: string;
+  useAiForReplies: boolean;
+  fallbackReplyTemplate: string;
+  hasPageToken: boolean;
+  hasAppSecret: boolean;
+  hasVerifyToken: boolean;
+  geminiConfigured: boolean;
+}
+
+export interface FbAgentStateResponse {
+  config: FbAgentPublicConfig;
+  posts: FbScheduledPost[];
+  logs: FbAutoReplyLog[];
+  webhookUrl: string;
+}

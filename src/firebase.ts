@@ -176,11 +176,13 @@ export async function fetchPublicPortfolio(): Promise<PortfolioConfig> {
             ? data.bottomDescription
             : baseConfig.bottomDescription,
         whatsappNumber:
-          typeof data.whatsappNumber === 'string'
+          typeof data.whatsappNumber === 'string' &&
+          !data.whatsappNumber.includes('981154517')
             ? data.whatsappNumber
             : baseConfig.whatsappNumber,
         whatsappDisplay:
-          typeof data.whatsappDisplay === 'string'
+          typeof data.whatsappDisplay === 'string' &&
+          !data.whatsappDisplay.includes('98115-4517')
             ? data.whatsappDisplay
             : baseConfig.whatsappDisplay,
         whatsappMessage:
