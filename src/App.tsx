@@ -27,6 +27,12 @@ const FacebookAgentModal = lazy(() =>
   }))
 );
 
+const LeftFloatingProjectMenu = lazy(() =>
+  import('./components/LeftFloatingProjectMenu').then((m) => ({
+    default: m.LeftFloatingProjectMenu,
+  }))
+);
+
 const ProjectLightboxModal = lazy(() =>
   import('./components/ProjectLightboxModal').then((m) => ({
     default: m.ProjectLightboxModal,
@@ -434,6 +440,14 @@ export default function App() {
             </div>
           </div>
         </footer>
+
+        <Suspense fallback={null}>
+          <LeftFloatingProjectMenu
+            projects={config.projects}
+            viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+            onExpandProject={handleExpandProject}
+          />
+        </Suspense>
 
         {chatMounted && (
           <Suspense fallback={null}>

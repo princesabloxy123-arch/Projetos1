@@ -182,6 +182,24 @@
   will-change: transform, opacity;
 }
 
+@keyframes marquee-vertical-down {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-marquee-down {
+  animation: marquee-vertical-down 34s linear infinite;
+  will-change: transform;
+}
+
+.vertical-marquee-wrap:hover .animate-marquee-down {
+  animation-play-state: paused;
+}
+
 .below-fold-section {
   content-visibility: auto;
   contain-intrinsic-size: auto 420px;
@@ -193,6 +211,7 @@
   .animate-eq-bar,
   .animate-marquee-ticker,
   .animate-marquee-ticker-slow,
+  .animate-marquee-down,
   .animate-blue-beacon {
     animation: none;
     transform: none;
