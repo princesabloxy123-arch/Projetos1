@@ -8,6 +8,7 @@ import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
+import { TopMiniProjectsStrip } from './components/TopMiniProjectsStrip';
 import { CONTACT_EMAIL } from './data/projectBookData';
 import {
   DEFAULT_PORTFOLIO_CONFIG,
@@ -331,6 +332,11 @@ export default function App() {
     <ErrorBoundary>
       <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
         <TopDeploymentsBar />
+        <TopMiniProjectsStrip
+          projects={config.projects}
+          viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+          onExpandProject={handleExpandProject}
+        />
         <PWAInstallBanner />
 
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-3 sm:px-6 pt-4 pb-10">
