@@ -371,6 +371,14 @@ export default function App() {
             onOpenFlash={handleOpenFlash}
           />
 
+          <TopMiniProjectsStrip
+            projects={config.projects}
+            viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+            onExpandProject={handleExpandProject}
+            ariaLabel="Miniaturas dos projetos antes da apresentação cinematográfica"
+            className="flex w-full items-center gap-1.5 bg-transparent py-0.5"
+          />
+
           <DeferredSection
             forceMount={flashOpenSignal > 0}
             placeholderClassName="min-h-[460px] rounded-2xl border border-zinc-200 bg-zinc-50"
@@ -402,6 +410,14 @@ export default function App() {
             <StoryAndReviewsFooter projects={config.projects} />
           </DeferredSection>
         </main>
+
+        <TopMiniProjectsStrip
+          projects={config.projects}
+          viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+          onExpandProject={handleExpandProject}
+          ariaLabel="Miniaturas dos projetos no rodapé"
+          className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 bg-transparent px-3 sm:px-6 pt-1 pb-3"
+        />
 
         <footer className="border-t border-zinc-200 bg-zinc-50">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 text-xs text-zinc-600">

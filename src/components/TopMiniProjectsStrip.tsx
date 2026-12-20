@@ -7,6 +7,8 @@ interface TopMiniProjectsStripProps {
   projects: ProjectItem[];
   viewerPaused?: boolean;
   onExpandProject: (project: ProjectItem) => void;
+  ariaLabel?: string;
+  className?: string;
 }
 
 interface TopMiniThumbProps {
@@ -77,6 +79,8 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
   projects,
   viewerPaused = false,
   onExpandProject,
+  ariaLabel = 'Miniaturas dos projetos no topo',
+  className = 'mx-auto flex w-full max-w-[1600px] items-center gap-1.5 bg-transparent px-3 sm:px-6 pt-2.5 pb-0.5',
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstHalfRef = useRef<HTMLDivElement>(null);
@@ -221,7 +225,7 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
 
   return (
     <section
-      aria-label="Miniaturas dos projetos no topo"
+      aria-label={ariaLabel}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onTouchStart={() => {
@@ -247,7 +251,7 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
         }
         setIsHovered(false);
       }}
-      className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 bg-transparent px-3 sm:px-6 pt-2.5 pb-0.5"
+      className={className}
     >
       <div
         ref={scrollRef}
