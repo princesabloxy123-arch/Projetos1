@@ -12,11 +12,14 @@ import {
   resolveProjectBookEntry,
 } from '../data/projectBookData';
 import type { ProjectItem } from '../types';
+import { ChatFloatingProjectMini } from './ChatFloatingProjectMini';
 
 interface ClientChatWidgetProps {
   projects: ProjectItem[];
   preselectedProject?: string | null;
   openSignal?: number;
+  viewerPaused?: boolean;
+  onExpandProject?: (project: ProjectItem) => void;
 }
 
 interface ChatMessage {
@@ -31,6 +34,8 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
   projects,
   preselectedProject,
   openSignal = 0,
+  viewerPaused = false,
+  onExpandProject,
 }) => {
   const visibleProjects = useMemo(
     () => projects.filter((p) => p.visible).sort((a, b) => a.order - b.order),
@@ -214,12 +219,18 @@ export const ClientChatWidget: React.FC<ClientChatWidgetProps> = ({
   )}`;
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-3">
+    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+      <ChatFloatingProjectMini
+        projects={projects}
+        viewerPaused={viewerPaused}
+        onExpandProject={onExpandProject}
+      />
+
       {isOpen && (
         <div
           role="dialog"
           aria-label="Atendimento ao cliente"
-          className="flex h-[460px] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
+          className="flex h-[460px] max-h-[calc(100vh-13rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50 px-4 py-3">

@@ -477,6 +477,8 @@ export default function App() {
               projects={config.projects}
               preselectedProject={chatProject}
               openSignal={chatOpenSignal}
+              viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+              onExpandProject={handleExpandProject}
             />
           </Suspense>
         )}
