@@ -331,7 +331,12 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
-        <TopDeploymentsBar />
+        <TopDeploymentsBar
+          projects={config.projects}
+          viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+          onExpandProject={handleExpandProject}
+          onOpenAdminGames={() => openAdmin('games')}
+        />
         <TopMiniProjectsStrip
           projects={config.projects}
           viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
