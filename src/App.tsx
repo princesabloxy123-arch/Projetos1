@@ -1,5 +1,5 @@
 import { Bot, Lock, Mail, MessageCircle } from 'lucide-react';
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -9,6 +9,7 @@ import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { TopMiniProjectsStrip } from './components/TopMiniProjectsStrip';
+import { UniverseProjectsStage } from './components/UniverseProjectsStage';
 import { CONTACT_EMAIL } from './data/projectBookData';
 import {
   DEFAULT_PORTFOLIO_CONFIG,
@@ -326,6 +327,14 @@ export default function App() {
     void trackAnalyticsEvent('flash_cinema', project.title || 'Flash Cinema');
   };
 
+  const visibleProjects = useMemo(
+    () =>
+      config.projects
+        .filter((p) => p.visible)
+        .sort((a, b) => a.order - b.order),
+    [config.projects]
+  );
+
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
 
   return (
@@ -337,11 +346,16 @@ export default function App() {
           onExpandProject={handleExpandProject}
           onOpenAdminGames={() => openAdmin('games')}
         />
-        <TopMiniProjectsStrip
-          projects={config.projects}
-          viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
-          onExpandProject={handleExpandProject}
-        />
+        <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 pt-3">
+          <UniverseProjectsStage
+            projects={visibleProjects}
+            viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+            compact
+            onExpandProject={handleExpandProject}
+            onOpenFlash={handleOpenFlash}
+            onOpenAdminProjects={() => openAdmin('projects')}
+          />
+        </div>
         <PWAInstallBanner />
 
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-3 sm:px-6 pt-4 pb-10">

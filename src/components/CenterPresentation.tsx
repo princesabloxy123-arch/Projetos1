@@ -1,10 +1,6 @@
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Copy,
   ExternalLink,
@@ -16,12 +12,12 @@ import {
   Plus,
   Upload,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { PortfolioConfig, ProjectItem } from '../types';
 import { trackAnalyticsEvent } from '../utils/analytics';
 import { isGameProject } from '../utils/games';
 import { buildWhatsappHref, isSafeHttpOrRelativeUrl, parseVideoSource } from '../utils/video';
-import { VercelPreviewCard } from './VercelPreviewCard';
+import { UniverseProjectsStage } from './UniverseProjectsStage';
 
 interface CenterPresentationProps {
   config: PortfolioConfig;
@@ -43,17 +39,6 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
   onOpenFlash,
 }) => {
   const [copied, setCopied] = useState(false);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef({
-    active: false,
-    startX: 0,
-    startScrollLeft: 0,
-    moved: false,
-  });
 
   const whatsappHref = buildWhatsappHref(config.whatsappNumber, config.whatsappMessage);
   const parsedVideo = useMemo(() => parseVideoSource(config.videoUrl), [config.videoUrl]);
@@ -110,93 +95,6 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
     if (!el) return;
     el.scrollBy({
       top: direction === 'down' ? 120 : -120,
-      behavior: 'smooth',
-    });
-  };
-
-  const keepAlive = visibleProjects.length <= 10;
-
-  const updateScrollArrows = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) {
-      setCanScrollLeft(false);
-      setCanScrollRight(false);
-      return;
-    }
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    setCanScrollLeft(el.scrollLeft > 8);
-    setCanScrollRight(maxScroll - el.scrollLeft > 8);
-  }, []);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    updateScrollArrows();
-
-    const ro = new ResizeObserver(updateScrollArrows);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [updateScrollArrows, visibleProjects.length]);
-
-  useEffect(() => {
-    if (!isDragging) return;
-
-    const handleMouseMove = (e: MouseEvent) => {
-      const el = scrollRef.current;
-      if (!el || !dragRef.current.active) return;
-      const dx = e.clientX - dragRef.current.startX;
-      if (Math.abs(dx) > 6) {
-        dragRef.current.moved = true;
-      }
-      el.scrollLeft = dragRef.current.startScrollLeft - dx;
-    };
-
-    const handleMouseUp = () => {
-      dragRef.current.active = false;
-      setIsDragging(false);
-      window.setTimeout(() => {
-        dragRef.current.moved = false;
-      }, 60);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging]);
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement;
-    if (target.closest('button')) return;
-
-    const el = scrollRef.current;
-    if (!el) return;
-
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startScrollLeft: el.scrollLeft,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
-
-  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (dragRef.current.moved) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-
-  const scrollByDirection = (direction: 'left' | 'right') => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const step = Math.max(320, Math.round(el.clientWidth * 0.78));
-    el.scrollBy({
-      left: direction === 'right' ? step : -step,
       behavior: 'smooth',
     });
   };
@@ -532,154 +430,14 @@ export const CenterPresentation: React.FC<CenterPresentationProps> = ({
         </div>
       </div>
 
-      {/* Manual Pull Showcase in the Center */}
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-          <div className="flex items-center gap-2 text-xs font-medium text-zinc-600">
-            {canScrollLeft && canScrollRight ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Puxe para os lados para ver mais projetos</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            ) : canScrollRight ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                <span>Puxe para este lado para ver os próximos projetos</span>
-                <ArrowRight className="h-4 w-4 animate-pulse" />
-              </span>
-            ) : canScrollLeft ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                <ArrowLeft className="h-4 w-4 animate-pulse" />
-                <span>Puxe para este lado para voltar aos projetos</span>
-              </span>
-            ) : (
-              <span className="text-zinc-500">
-                {visibleProjects.length}{' '}
-                {visibleProjects.length === 1 ? 'projeto' : 'projetos'}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {visibleProjects.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => scrollByDirection('left')}
-                  disabled={!canScrollLeft}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-30 disabled:pointer-events-none"
-                  title="Ver projetos à esquerda"
-                  aria-label="Ver projetos à esquerda"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollByDirection('right')}
-                  disabled={!canScrollRight}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950 disabled:opacity-30 disabled:pointer-events-none"
-                  title="Ver projetos à direita"
-                  aria-label="Ver projetos à direita"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              </>
-            )}
-
-            {onOpenFlash && visibleProjects.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onOpenFlash(visibleProjects[0])}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800 transition-colors hover:border-emerald-600 hover:bg-emerald-600 hover:text-white whitespace-nowrap shrink-0"
-                title="Assistir apresentação Flash Cinema com música de suspense"
-              >
-                <Film className="h-3.5 w-3.5" />
-                <span>Flash Cinema</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onOpenAdminProjects}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-950"
-              title="Entrar com senha para postar ou editar projetos"
-              aria-label="Entrar com senha para postar ou editar projetos"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        {visibleProjects.length > 0 ? (
-          <div className="relative rounded-xl border border-zinc-200 bg-zinc-50/75 py-4">
-            {/* Floating Left Directional Arrow */}
-            {canScrollLeft && (
-              <button
-                type="button"
-                onClick={() => scrollByDirection('left')}
-                aria-label="Puxar projetos para a esquerda"
-                title="Puxar projetos para a esquerda"
-                className="absolute left-2 sm:left-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-            )}
-
-            {/* Floating Right Directional Arrow */}
-            {canScrollRight && (
-              <button
-                type="button"
-                onClick={() => scrollByDirection('right')}
-                aria-label="Puxar projetos para a direita"
-                title="Puxar projetos para a direita"
-                className="absolute right-2 sm:right-3 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-lg backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            )}
-
-            <div
-              ref={scrollRef}
-              onScroll={updateScrollArrows}
-              onMouseDown={handleMouseDown}
-              onClickCapture={handleClickCapture}
-              onDragStart={(e) => e.preventDefault()}
-              className={`showcase-scroll flex gap-6 overflow-x-auto px-4 sm:px-6 select-none ${
-                isDragging ? 'cursor-grabbing' : 'cursor-grab'
-              }`}
-            >
-              {visibleProjects.map((item, idx) => (
-                <div
-                  key={`center-${item.id}`}
-                  className="w-[340px] sm:w-[540px] md:w-[700px] lg:w-[820px] shrink-0"
-                >
-                  <VercelPreviewCard
-                    project={item}
-                    onExpand={onExpandProject}
-                    onOpenFlash={onOpenFlash}
-                    lazyMount={idx >= 2}
-                    keepAlive={keepAlive}
-                    canAutoLoad
-                    viewerRootRef={scrollRef}
-                    viewerPaused={viewerPaused}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-7 text-center">
-            <p className="text-sm text-zinc-600">Nenhum link postado ainda</p>
-            <button
-              type="button"
-              onClick={onOpenAdminProjects}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
-            >
-              Postar link
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Compact Orbiting Universe of Project Miniatures */}
+      <UniverseProjectsStage
+        projects={visibleProjects}
+        viewerPaused={viewerPaused}
+        onExpandProject={onExpandProject}
+        onOpenFlash={onOpenFlash}
+        onOpenAdminProjects={onOpenAdminProjects}
+      />
 
       {/* Bottom Description */}
       {(config.bottomTitle || config.bottomDescription) && (
