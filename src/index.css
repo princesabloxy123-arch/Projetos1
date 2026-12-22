@@ -216,6 +216,58 @@
   }
 }
 
+@keyframes gold-shimmer {
+  0% {
+    background-position: 140% center;
+  }
+  100% {
+    background-position: -140% center;
+  }
+}
+
+@keyframes gold-line-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+  }
+}
+
+.gold-shimmer-text {
+  background-image: linear-gradient(
+    110deg,
+    #b45309 0%,
+    #d97706 20%,
+    #f59e0b 34%,
+    #fde047 45%,
+    #fef9c3 50%,
+    #fde047 55%,
+    #f59e0b 66%,
+    #d97706 80%,
+    #b45309 100%
+  );
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gold-shimmer 4.2s linear infinite;
+  will-change: background-position;
+}
+
+.gold-beam-line {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(217, 119, 6, 0.35) 25%,
+    rgba(250, 204, 21, 0.95) 50%,
+    rgba(217, 119, 6, 0.35) 75%,
+    transparent 100%
+  );
+  animation: gold-line-sweep 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns-a,
   .animate-kenburns-b,

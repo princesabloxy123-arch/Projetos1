@@ -340,6 +340,35 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
+        <div className="relative w-full overflow-hidden border-b border-amber-500/40 bg-black py-3.5 sm:py-4 px-4 text-center">
+          <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-3 sm:gap-5">
+            <span
+              aria-hidden="true"
+              className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-r from-transparent via-amber-400/70 to-amber-300"
+            />
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
+            />
+            <p className="gold-shimmer-text font-display text-base sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.14em] leading-none drop-shadow-[0_0_14px_rgba(251,191,36,0.32)]">
+              Plataforma Projetos RN
+            </p>
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
+            />
+            <span
+              aria-hidden="true"
+              className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-l from-transparent via-amber-400/70 to-amber-300"
+            />
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden"
+          >
+            <div className="gold-beam-line h-full w-1/2" />
+          </div>
+        </div>
         <TopDeploymentsBar
           projects={config.projects}
           viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
