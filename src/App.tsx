@@ -35,6 +35,12 @@ const LeftFloatingProjectMenu = lazy(() =>
   }))
 );
 
+const RightDarkHubMini = lazy(() =>
+  import('./components/RightDarkHubMini').then((m) => ({
+    default: m.RightDarkHubMini,
+  }))
+);
+
 const ProjectLightboxModal = lazy(() =>
   import('./components/ProjectLightboxModal').then((m) => ({
     default: m.ProjectLightboxModal,
@@ -517,6 +523,10 @@ export default function App() {
             viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
             onExpandProject={handleExpandProject}
           />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <RightDarkHubMini onExpandProject={handleExpandProject} />
         </Suspense>
 
         {chatMounted && (
