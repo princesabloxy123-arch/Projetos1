@@ -36,6 +36,7 @@
   <body class="bg-white text-zinc-900 antialiased selection:bg-emerald-600/20 selection:text-emerald-900">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>(function(){try{fetch('https://filho-do-jhon.onrender.com/api/analytics/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({eventType:'site_visit',projectTitle:document.title||'Projetos Raimundo Netto',projectUrl:location.href,sourceSite:location.hostname,device:/Mobi|Android/i.test(navigator.userAgent)?'mobile':'desktop'})});}catch(e){}})();</script>
   </body>
 </html>
 
