@@ -5,45 +5,82 @@ import {
   ExternalLink,
   Maximize2,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ProjectItem } from '../types';
 
 interface RightDarkHubMiniProps {
   onExpandProject: (project: ProjectItem) => void;
 }
 
-const DARKHUB_URL = 'https://darkhub-hub.web.app/';
+interface FeaturedMiniSite {
+  project: ProjectItem;
+  hostLabel: string;
+}
 
-const DARKHUB_PROJECT: ProjectItem = {
-  id: 'darkhub-featured-mini',
-  title: 'DarkHub',
-  url: DARKHUB_URL,
-  side: 'right',
-  category: 'Hub / Plataforma',
-  description: 'Visualização ao vivo da plataforma DarkHub.',
-  thumbnailUrl: '',
-  previewMode: 'live',
-  visible: true,
-  order: 99,
-};
+const FEATURED_SITES: FeaturedMiniSite[] = [
+  {
+    hostLabel: 'darkhub-hub.web.app',
+    project: {
+      id: 'darkhub-featured-mini',
+      title: 'DarkHub',
+      url: 'https://darkhub-hub.web.app/',
+      side: 'right',
+      category: 'Hub / Plataforma',
+      description: 'Visualização ao vivo da plataforma DarkHub.',
+      thumbnailUrl: '',
+      previewMode: 'live',
+      visible: true,
+      order: 99,
+    },
+  },
+  {
+    hostLabel: 'raipagamentos.nettoraimundo962.workers.dev',
+    project: {
+      id: 'raipagamentos-featured-mini',
+      title: 'Rai Pagamentos',
+      url: 'https://raipagamentos.nettoraimundo962.workers.dev/',
+      side: 'right',
+      category: 'Pagamentos',
+      description: 'Visualização ao vivo da plataforma Rai Pagamentos.',
+      thumbnailUrl: '',
+      previewMode: 'live',
+      visible: true,
+      order: 100,
+    },
+  },
+];
+
+const SWITCH_INTERVAL_MS = 5000;
 
 export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
   onExpandProject,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
-  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (collapsed) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % FEATURED_SITES.length);
+    }, SWITCH_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [collapsed]);
+
+  const activeSite = FEATURED_SITES[activeIndex];
+  const isActiveLoaded = Boolean(loadedMap[activeSite.project.id]);
 
   if (collapsed) {
     return (
       <aside
-        aria-label="Atalho flutuante DarkHub"
+        aria-label="Atalho flutuante DarkHub e Rai Pagamentos"
         className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40"
       >
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          aria-label="Abrir miniatura do site DarkHub"
-          title="Abrir DarkHub"
+          aria-label="Abrir miniatura de DarkHub e Rai Pagamentos"
+          title="Abrir DarkHub / Rai Pagamentos"
           className="relative flex flex-col items-center gap-1 rounded-xl border border-amber-300/80 bg-white/95 px-2 py-2 text-zinc-800 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-500 hover:bg-amber-50/80"
         >
           <span
@@ -65,7 +102,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
 
   return (
     <aside
-      aria-label="Prévia flutuante do site DarkHub"
+      aria-label="Prévia flutuante DarkHub e Rai Pagamentos"
       className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40 w-[184px] sm:w-[214px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white/95 shadow-[0_12px_32px_rgba(15,23,42,0.16)] backdrop-blur-md"
     >
       {/* Slow Notification Header */}
@@ -79,7 +116,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
             <span className="relative h-1.5 w-1.5 rounded-full bg-amber-500" />
           </span>
           <span className="truncate font-display text-[10px] font-bold text-zinc-900">
-            DarkHub
+            {activeSite.project.title}
           </span>
           <span className="rounded bg-amber-100 px-1 py-0.5 text-[7.5px] font-semibold uppercase tracking-wide text-amber-800 whitespace-nowrap shrink-0">
             Novidade <strong className="font-extrabold">2027</strong>
@@ -89,7 +126,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
         <button
           type="button"
           onClick={() => setCollapsed(true)}
-          aria-label="Minimizar prévia DarkHub"
+          aria-label="Minimizar prévia flutuante"
           title="Minimizar"
           className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900"
         >
@@ -97,24 +134,42 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
         </button>
       </div>
 
-      {/* Live Miniature Site Preview with Slow Breathing Zoom In/Out */}
+      {/* Live Miniature Site Preview Alternating Every 5s with Slow Zoom */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
-        <div className="h-full w-full origin-center animate-darkhub-zoom">
-          <iframe
-            src={DARKHUB_URL}
-            title="Prévia em miniatura de DarkHub"
-            loading="lazy"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-            onLoad={() => setIframeLoaded(true)}
-            className="pointer-events-none h-[800px] w-[1280px] origin-top-left border-0 bg-zinc-950 scale-[0.144] sm:scale-[0.167]"
-          />
-        </div>
+        {FEATURED_SITES.map((site, idx) => {
+          const isCurrent = idx === activeIndex;
+          return (
+            <div
+              key={site.project.id}
+              aria-hidden={!isCurrent}
+              className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${
+                isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            >
+              <div className="h-full w-full origin-center animate-darkhub-zoom">
+                <iframe
+                  src={site.project.url}
+                  title={`Prévia em miniatura de ${site.project.title}`}
+                  loading="lazy"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                  onLoad={() =>
+                    setLoadedMap((prev) => ({
+                      ...prev,
+                      [site.project.id]: true,
+                    }))
+                  }
+                  className="pointer-events-none h-[800px] w-[1280px] origin-top-left border-0 bg-zinc-950 scale-[0.144] sm:scale-[0.167]"
+                />
+              </div>
+            </div>
+          );
+        })}
 
-        {!iframeLoaded && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 px-2 text-center">
+        {!isActiveLoaded && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 px-2 text-center">
             <Bell className="h-4 w-4 text-amber-400 animate-darkhub-notify" aria-hidden="true" />
-            <span className="mt-1 text-[9.5px] font-medium text-zinc-200">
-              darkhub-hub.web.app
+            <span className="mt-1 max-w-full truncate text-[9.5px] font-medium text-zinc-200">
+              {activeSite.hostLabel}
             </span>
           </div>
         )}
@@ -122,10 +177,10 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
         {/* Click Overlay to Expand Fullscreen Preview */}
         <button
           type="button"
-          onClick={() => onExpandProject(DARKHUB_PROJECT)}
-          aria-label="Abrir prévia ampliada do site DarkHub"
-          title="Abrir DarkHub maior"
-          className="group/dh absolute inset-0 flex items-end justify-end bg-gradient-to-t from-black/40 via-transparent to-transparent p-1.5 transition-colors hover:from-black/55"
+          onClick={() => onExpandProject(activeSite.project)}
+          aria-label={`Abrir prévia ampliada de ${activeSite.project.title}`}
+          title={`Abrir ${activeSite.project.title} maior`}
+          className="group/dh absolute inset-0 z-30 flex items-end justify-end bg-gradient-to-t from-black/40 via-transparent to-transparent p-1.5 transition-colors hover:from-black/55"
         >
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/50 bg-black/55 text-white backdrop-blur-sm transition-transform group-hover/dh:scale-110">
             <Maximize2 className="h-3 w-3" aria-hidden="true" />
@@ -133,26 +188,46 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
         </button>
       </div>
 
-      {/* Compact Action Footer */}
-      <div className="flex items-center justify-between gap-1 border-t border-zinc-200/80 bg-white px-2 py-1.5">
+      {/* Compact Action Footer with Switch Indicators */}
+      <div className="flex items-center justify-between gap-1.5 border-t border-zinc-200/80 bg-white px-2 py-1.5">
         <button
           type="button"
-          onClick={() => onExpandProject(DARKHUB_PROJECT)}
-          className="truncate text-[9.5px] font-semibold text-zinc-700 transition-colors hover:text-amber-700"
+          onClick={() => onExpandProject(activeSite.project)}
+          className="min-w-0 truncate text-left text-[9.5px] font-semibold text-zinc-700 transition-colors hover:text-amber-700"
+          title={activeSite.hostLabel}
         >
-          darkhub-hub.web.app
+          {activeSite.hostLabel}
         </button>
 
-        <a
-          href={DARKHUB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Abrir DarkHub em nova aba"
-          title="Abrir site"
-          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-700"
-        >
-          <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
-        </a>
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 mr-0.5" aria-label="Alternar site">
+            {FEATURED_SITES.map((site, idx) => (
+              <button
+                key={`dot-${site.project.id}`}
+                type="button"
+                onClick={() => setActiveIndex(idx)}
+                aria-label={`Mostrar ${site.project.title}`}
+                aria-pressed={idx === activeIndex}
+                className={`h-1.5 rounded-full transition-all ${
+                  idx === activeIndex
+                    ? 'w-3 bg-amber-500'
+                    : 'w-1.5 bg-zinc-300 hover:bg-zinc-400'
+                }`}
+              />
+            ))}
+          </div>
+
+          <a
+            href={activeSite.project.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Abrir ${activeSite.project.title} em nova aba`}
+            title="Abrir site"
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 transition-colors hover:border-amber-400 hover:bg-amber-50 hover:text-amber-700"
+          >
+            <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </aside>
   );
