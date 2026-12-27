@@ -41,6 +41,12 @@ const RightDarkHubMini = lazy(() =>
   }))
 );
 
+const LeftTopTvneMini = lazy(() =>
+  import('./components/LeftTopTvneMini').then((m) => ({
+    default: m.LeftTopTvneMini,
+  }))
+);
+
 const ProjectLightboxModal = lazy(() =>
   import('./components/ProjectLightboxModal').then((m) => ({
     default: m.ProjectLightboxModal,
@@ -517,13 +523,19 @@ export default function App() {
           </div>
         </footer>
 
-        <Suspense fallback={null}>
-          <LeftFloatingProjectMenu
-            projects={config.projects}
-            viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
-            onExpandProject={handleExpandProject}
-          />
-        </Suspense>
+        <div className="pointer-events-none fixed left-1.5 sm:left-3 top-14 sm:top-[64px] bottom-3 z-40 flex flex-col items-start gap-2">
+          <Suspense fallback={null}>
+            <LeftTopTvneMini onExpandProject={handleExpandProject} />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <LeftFloatingProjectMenu
+              projects={config.projects}
+              viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+              onExpandProject={handleExpandProject}
+            />
+          </Suspense>
+        </div>
 
         <Suspense fallback={null}>
           <RightDarkHubMini onExpandProject={handleExpandProject} />

@@ -213,7 +213,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
     return (
       <aside
         aria-label="Menu flutuante de projetos"
-        className="fixed left-1.5 sm:left-3 top-1/2 z-40 -translate-y-1/2"
+        className="pointer-events-auto shrink-0"
       >
         <button
           type="button"
@@ -265,7 +265,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
         }
         setHovered(false);
       }}
-      className="fixed left-1.5 sm:left-3 top-1/2 z-40 -translate-y-1/2 w-[156px] sm:w-[178px] overflow-hidden rounded-2xl border border-zinc-200/60 bg-transparent"
+      className="pointer-events-auto flex min-h-0 flex-1 max-h-[395px] w-[160px] sm:w-[184px] flex-col overflow-hidden rounded-2xl border border-zinc-200/60 bg-transparent"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-1 border-b border-zinc-200/60 bg-transparent px-2.5 py-2">
@@ -306,12 +306,12 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
       </div>
 
       {/* Top-to-Bottom Continuous Vertical Showcase */}
-      <div className="relative bg-transparent">
+      <div className="relative flex min-h-0 flex-1 flex-col bg-transparent">
 
         <div
           ref={viewportRef}
           onScroll={handleViewportScroll}
-          className="showcase-scroll scroll-auto h-[265px] sm:h-[330px] overflow-y-auto overflow-x-hidden"
+          className="showcase-scroll scroll-auto min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
         >
           {[0, 1].map((dupIdx) => (
             <div
