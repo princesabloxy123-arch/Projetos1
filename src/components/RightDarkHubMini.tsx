@@ -48,6 +48,21 @@ const FEATURED_SITES: FeaturedMiniSite[] = [
       order: 100,
     },
   },
+  {
+    hostLabel: 'tvmundial.nettoraimundo962.workers.dev',
+    project: {
+      id: 'tvmundial-featured-mini',
+      title: 'TV Mundial',
+      url: 'https://tvmundial.nettoraimundo962.workers.dev/',
+      side: 'right',
+      category: 'TV / Streaming',
+      description: 'Visualização ao vivo da plataforma TV Mundial.',
+      thumbnailUrl: '',
+      previewMode: 'live',
+      visible: true,
+      order: 101,
+    },
+  },
 ];
 
 const SWITCH_INTERVAL_MS = 5000;
@@ -73,14 +88,14 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
   if (collapsed) {
     return (
       <aside
-        aria-label="Atalho flutuante DarkHub e Rai Pagamentos"
+        aria-label="Atalho flutuante DarkHub, Rai Pagamentos e TV Mundial"
         className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40"
       >
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          aria-label="Abrir miniatura de DarkHub e Rai Pagamentos"
-          title="Abrir DarkHub / Rai Pagamentos"
+          aria-label="Abrir miniatura de DarkHub, Rai Pagamentos e TV Mundial"
+          title="Abrir DarkHub / Rai Pagamentos / TV Mundial"
           className="relative flex flex-col items-center gap-1 rounded-xl border border-amber-300/80 bg-white/95 px-2 py-2 text-zinc-800 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-500 hover:bg-amber-50/80"
         >
           <span
@@ -102,7 +117,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
 
   return (
     <aside
-      aria-label="Prévia flutuante DarkHub e Rai Pagamentos"
+      aria-label="Prévia flutuante DarkHub, Rai Pagamentos e TV Mundial"
       className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40 w-[184px] sm:w-[214px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white/95 shadow-[0_12px_32px_rgba(15,23,42,0.16)] backdrop-blur-md"
     >
       {/* Slow Notification Header */}
