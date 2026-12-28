@@ -259,7 +259,7 @@ export default function App() {
       return null;
     };
 
-    const syncTimer = window.setTimeout(() => {
+    const startSync = () => {
       Promise.allSettled([
         import('./firebase').then(({ fetchPublicPortfolio }) => fetchPublicPortfolio()),
         loadServerOverlay(),
@@ -291,7 +291,15 @@ export default function App() {
         setConfig(merged);
         writeCachedConfig(merged);
       });
-    }, 60);
+    };
+
+    let syncIdleId: number | undefined;
+    let syncTimer: number | undefined;
+    if (typeof window.requestIdleCallback === 'function') {
+      syncIdleId = window.requestIdleCallback(startSync, { timeout: 600 });
+    } else {
+      syncTimer = window.setTimeout(startSync, 250);
+    }
 
     const runAnalytics = () => {
       if (active) {
@@ -307,7 +315,12 @@ export default function App() {
 
     return () => {
       active = false;
-      window.clearTimeout(syncTimer);
+      if (syncIdleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(syncIdleId);
+      }
+      if (syncTimer !== undefined) {
+        window.clearTimeout(syncTimer);
+      }
       if (analyticsIdleId !== undefined && typeof window.cancelIdleCallback === 'function') {
         window.cancelIdleCallback(analyticsIdleId);
       }

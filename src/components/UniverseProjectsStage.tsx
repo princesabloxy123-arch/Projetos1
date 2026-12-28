@@ -131,7 +131,8 @@ const OrbitIconThumb: React.FC<OrbitIconThumbProps> = ({
         <img
           src={coverSrc}
           alt={project.title}
-          loading="eager"
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className="h-full w-full object-cover"
@@ -173,7 +174,8 @@ const ZoomPreviewImage: React.FC<ZoomPreviewImageProps> = ({ project, isGame }) 
       <img
         src={coverSrc}
         alt={project.title}
-        loading="eager"
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
         className="h-full w-full object-cover"
@@ -209,6 +211,10 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [manualPaused, setManualPaused] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
 
   const stageRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -217,6 +223,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
   const elapsedRef = useRef(0);
   const selectedIdRef = useRef<string | null>(null);
   const hoveredIdRef = useRef<string | null>(null);
+  const applyPositionsRef = useRef<((t: number) => void) | null>(null);
 
   const orbitParams = useMemo(
     () => createOrbitParams(projects.length),
@@ -234,10 +241,12 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
+    applyPositionsRef.current?.(elapsedRef.current);
   }, [selectedId]);
 
   useEffect(() => {
     hoveredIdRef.current = hoveredId;
+    applyPositionsRef.current?.(elapsedRef.current);
   }, [hoveredId]);
 
   useEffect(() => {
@@ -245,6 +254,28 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
       setSelectedId(null);
     }
   }, [projects, selectedId]);
+
+  // Pause orbiting completely when the tab is hidden
+  useEffect(() => {
+    const onVisibilityChange = () => setIsTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  // Pause orbiting completely when scrolled off-screen
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsInView(entry.isIntersecting);
+      },
+      { rootMargin: '80px 0px', threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   // Observe container dimensions so orbits stay perfectly contained on every screen
   useEffect(() => {
@@ -256,6 +287,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
         width: el.clientWidth || 640,
         height: el.clientHeight || 380,
       };
+      applyPositionsRef.current?.(elapsedRef.current);
     };
     updateSize();
 
@@ -266,6 +298,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
 
   // Single 60fps requestAnimationFrame loop driving orbiting icons & constellation lines
   // directly via DOM transforms (zero React re-renders per frame).
+  // Automatically stops when paused, scrolled off-screen, or tab is hidden.
   useEffect(() => {
     if (projects.length === 0) return;
 
@@ -359,24 +392,32 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
       }
     };
 
-    // Place stars immediately on first paint
+    applyPositionsRef.current = applyPositions;
+
+    // Place stars immediately on first paint / state change
     applyPositions(elapsedRef.current);
+
+    const shouldAnimate = !viewerPaused && !manualPaused && isInView && isTabVisible;
+    if (!shouldAnimate) {
+      return () => {
+        applyPositionsRef.current = null;
+      };
+    }
 
     const tick = (now: number) => {
       const dt = Math.min(0.08, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
-
-      if (!viewerPaused && !manualPaused) {
-        elapsedRef.current += dt;
-      }
-
+      elapsedRef.current += dt;
       applyPositions(elapsedRef.current);
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [projects, orbitParams, viewerPaused, manualPaused]);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      applyPositionsRef.current = null;
+    };
+  }, [projects, orbitParams, viewerPaused, manualPaused, isInView, isTabVisible]);
 
   const handleSelectProject = (project: ProjectItem) => {
     setSelectedId((prev) => (prev === project.id ? null : project.id));
@@ -474,7 +515,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
       <div
         ref={stageRef}
         aria-label="Universo interativo de miniaturas dos projetos"
-        className={`relative w-full overflow-hidden rounded-2xl border border-zinc-200 bg-[radial-gradient(ellipse_at_center,rgba(236,253,245,0.65)_0%,rgba(240,249,255,0.55)_42%,rgba(255,255,255,0.98)_78%)] select-none ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-zinc-200 bg-[radial-gradient(ellipse_at_center,rgba(236,253,245,0.65)_0%,rgba(240,249,255,0.55)_42%,rgba(255,255,255,0.98)_78%)] select-none [contain:layout_style_paint] ${
           compact ? 'h-[268px] sm:h-[305px]' : 'h-[360px] sm:h-[410px]'
         }`}
       >
@@ -540,10 +581,10 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
         {/* Orbiting Central Core Halo */}
         {!activeProject && (
           <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200/80 bg-white/80 shadow-[0_0_32px_rgba(16,185,129,0.18)] backdrop-blur-sm">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200/80 bg-white/95 shadow-[0_0_24px_rgba(16,185,129,0.16)]">
               <Sparkles className="h-6 w-6 text-emerald-600" aria-hidden="true" />
             </div>
-            <span className="mt-1.5 rounded-full border border-zinc-200/70 bg-white/80 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600 backdrop-blur-sm">
+            <span className="mt-1.5 rounded-full border border-zinc-200/70 bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">
               Universo
             </span>
           </div>
@@ -579,12 +620,12 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
                 isSelected={isSelected}
               />
               <span
-                className={`max-w-full truncate rounded-md border px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold leading-tight shadow-sm backdrop-blur-sm ${
+                className={`max-w-full truncate rounded-md border px-1.5 py-0.5 text-[9.5px] sm:text-[10px] font-semibold leading-tight shadow-sm ${
                   isSelected
                     ? 'border-emerald-400 bg-emerald-600 text-white'
                     : isGame
-                    ? 'border-sky-200/90 bg-white/90 text-sky-900 group-hover/star:bg-sky-600 group-hover/star:text-white group-hover/star:border-sky-600'
-                    : 'border-zinc-200/90 bg-white/90 text-zinc-800 group-hover/star:bg-zinc-900 group-hover/star:text-white group-hover/star:border-zinc-900'
+                    ? 'border-sky-200/90 bg-white/95 text-sky-900 group-hover/star:bg-sky-600 group-hover/star:text-white group-hover/star:border-sky-600'
+                    : 'border-zinc-200/90 bg-white/95 text-zinc-800 group-hover/star:bg-zinc-900 group-hover/star:text-white group-hover/star:border-zinc-900'
                 }`}
               >
                 {project.title}
@@ -599,7 +640,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
             key={`zoom-card-${activeProject.id}`}
             role="dialog"
             aria-label={`Projeto em destaque: ${activeProject.title}`}
-            className={`absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-emerald-200 bg-white/95 shadow-[0_20px_50px_rgba(15,23,42,0.18)] backdrop-blur-md transition-all duration-300 animate-[universe-zoom_280ms_cubic-bezier(0.22,1,0.36,1)] ${
+            className={`absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-[0_20px_50px_rgba(15,23,42,0.18)] transition-all duration-300 animate-[universe-zoom_280ms_cubic-bezier(0.22,1,0.36,1)] ${
               compact ? 'w-[242px] sm:w-[295px]' : 'w-[262px] sm:w-[330px]'
             }`}
           >
@@ -611,7 +652,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
               />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
 
-              <span className="absolute left-2.5 top-2.5 rounded-md border border-white/60 bg-white/90 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-zinc-800 shadow-sm backdrop-blur-sm">
+              <span className="absolute left-2.5 top-2.5 rounded-md border border-white/60 bg-white/95 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-zinc-800 shadow-sm">
                 {selectedIndex + 1}/{projects.length}
               </span>
 
@@ -620,7 +661,7 @@ export const UniverseProjectsStage: React.FC<UniverseProjectsStageProps> = ({
                 onClick={() => setSelectedId(null)}
                 aria-label="Fechar zoom do projeto"
                 title="Fechar zoom"
-                className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-white/90 text-zinc-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-zinc-900 hover:text-white"
+                className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-white/95 text-zinc-700 shadow-sm transition-colors hover:bg-zinc-900 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

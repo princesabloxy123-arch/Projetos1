@@ -140,7 +140,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
           onClick={() => scrollByDirection('left')}
           aria-label="Puxar miniaturas para a esquerda"
           title="Puxar para a esquerda"
-          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
+          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white text-emerald-700 shadow-md transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -152,7 +152,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
           onClick={() => scrollByDirection('right')}
           aria-label="Puxar miniaturas para a direita"
           title="Puxar para a direita"
-          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white/95 text-emerald-700 shadow-md backdrop-blur-sm transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
+          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white text-emerald-700 shadow-md transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -178,7 +178,7 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
               onExpand={onExpandProject}
               onOpenFlash={onOpenFlash}
               compact
-              lazyMount={position === 'bottom' ? idx >= 2 : idx >= 4}
+              lazyMount={position === 'bottom' ? idx >= 1 : idx >= 2}
               keepAlive={keepAlive}
               canAutoLoad
               viewerRootRef={scrollRef}

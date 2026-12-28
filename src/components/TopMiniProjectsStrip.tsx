@@ -50,7 +50,8 @@ const TopMiniThumb: React.FC<TopMiniThumbProps> = ({
           <img
             src={coverSrc}
             alt={project.title}
-            loading="eager"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover/mini:scale-105"
@@ -82,14 +83,20 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
   ariaLabel = 'Miniaturas dos projetos no topo',
   className = 'mx-auto flex w-full max-w-[1600px] items-center gap-1.5 bg-transparent px-3 sm:px-6 pt-2.5 pb-0.5',
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstHalfRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef<number>(0);
   const touchTimeoutRef = useRef<number | null>(null);
+  const metricsRef = useRef({ halfWidth: 0, scrollWidth: 0, clientWidth: 0 });
 
   const [isDragging, setIsDragging] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [manualPaused, setManualPaused] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [pageHidden, setPageHidden] = useState(
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
   const dragRef = useRef({
     active: false,
@@ -120,33 +127,71 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
     }
   }, [isDragging, isHovered, manualPaused]);
 
+  useEffect(() => {
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const sec = sectionRef.current;
+    if (!sec || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '80px 0px' }
+    );
+    io.observe(sec);
+    return () => io.disconnect();
+  }, [visibleProjects.length]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    const halfEl = firstHalfRef.current;
+    if (!el || !halfEl) return;
+
+    const measure = () => {
+      metricsRef.current = {
+        halfWidth: halfEl.offsetWidth || Math.floor(el.scrollWidth / 2),
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      };
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(halfEl);
+    return () => ro.disconnect();
+  }, [visibleProjects.length]);
+
   const isAutoRunning =
     !viewerPaused &&
     !manualPaused &&
     !isHovered &&
     !isDragging &&
+    inView &&
+    !pageHidden &&
     visibleProjects.length > 0;
 
-  // Smooth slow right-to-left continuous movement using an exact floating-point
-  // accumulator so integer scrollLeft rounding never stalls the animation.
+  // Smooth slow right-to-left continuous movement using cached metrics (zero reflows).
   useEffect(() => {
     if (!isAutoRunning) return;
 
     const el = scrollRef.current;
-    const halfEl = firstHalfRef.current;
-    if (!el || !halfEl) return;
+    if (!el) return;
 
     let rafId = 0;
     let lastTime = performance.now();
-    const speedPxPerSec = 26; // Slow, smooth right -> left drift
+    const speedPxPerSec = 26;
 
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const halfWidth = halfEl.offsetWidth || Math.floor(el.scrollWidth / 2);
-      if (halfWidth > 0 && el.scrollWidth > el.clientWidth) {
-        // Increase scrollLeft so cards visually glide FROM RIGHT TO LEFT
+      const { halfWidth, scrollWidth, clientWidth } = metricsRef.current;
+      if (halfWidth > 0 && scrollWidth > clientWidth) {
         let next = scrollPosRef.current + speedPxPerSec * dt;
         if (next >= halfWidth) {
           next -= halfWidth;
@@ -225,6 +270,7 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
 
   return (
     <section
+      ref={sectionRef}
       aria-label={ariaLabel}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -251,7 +297,7 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
         }
         setIsHovered(false);
       }}
-      className={className}
+      className={`${className} [contain:layout_paint]`}
     >
       <div
         ref={scrollRef}

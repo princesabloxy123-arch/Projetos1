@@ -72,7 +72,8 @@ const ThumbBox: React.FC<ThumbBoxProps> = ({ src, alt }) => {
     <img
       src={validSrc}
       alt={alt}
-      loading="eager"
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className="h-8 w-8 shrink-0 rounded-lg border border-zinc-200 bg-zinc-100 object-cover"
@@ -96,6 +97,10 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
   const firstHalfRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef<number | null>(null);
   const touchTimeoutRef = useRef<number | null>(null);
+  const metricsRef = useRef({ halfHeight: 0, scrollHeight: 0, clientHeight: 0 });
+  const [pageHidden, setPageHidden] = useState(
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
   const visibleProjects = useMemo(
     () => projects.filter((p) => p.visible).sort((a, b) => a.order - b.order),
@@ -114,11 +119,43 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
     };
   }, []);
 
-  const isRunning = !collapsed && !viewerPaused && !manualPaused && !hovered && visibleProjects.length > 0;
+  useEffect(() => {
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
-  // Seamless top-to-bottom continuous movement powered by requestAnimationFrame
-  // Uses an exact floating-point accumulator (scrollPosRef) so browsers that round
-  // el.scrollTop to integers never stall at 60/90/120Hz.
+  useEffect(() => {
+    if (collapsed || visibleProjects.length === 0) return;
+    const el = viewportRef.current;
+    const halfEl = firstHalfRef.current;
+    if (!el || !halfEl) return;
+
+    const measure = () => {
+      metricsRef.current = {
+        halfHeight: halfEl.offsetHeight || Math.floor(el.scrollHeight / 2),
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      };
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(halfEl);
+    return () => ro.disconnect();
+  }, [collapsed, visibleProjects.length]);
+
+  const isRunning =
+    !collapsed &&
+    !viewerPaused &&
+    !manualPaused &&
+    !hovered &&
+    !pageHidden &&
+    visibleProjects.length > 0;
+
+  // Seamless top-to-bottom continuous movement powered by requestAnimationFrame.
+  // Reads cached ResizeObserver metrics instead of DOM layout props every frame (zero reflows).
   useEffect(() => {
     if (collapsed || visibleProjects.length === 0) return;
 
@@ -126,12 +163,10 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
     const halfEl = firstHalfRef.current;
     if (!el || !halfEl) return;
 
-    const getHalfHeight = () => halfEl.offsetHeight || Math.floor(el.scrollHeight / 2);
-
-    // Initialize in the middle copy so items immediately glide downward (top -> bottom)
     if (scrollPosRef.current === null || scrollPosRef.current <= 0) {
-      const initHalf = getHalfHeight();
+      const initHalf = metricsRef.current.halfHeight || halfEl.offsetHeight || Math.floor(el.scrollHeight / 2);
       if (initHalf > 0) {
+        metricsRef.current.halfHeight = initHalf;
         scrollPosRef.current = initHalf;
         el.scrollTop = initHalf;
       }
@@ -143,16 +178,15 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
 
     let rafId = 0;
     let lastTime = performance.now();
-    const speedPxPerSec = 38; // Smooth, clearly visible downward scroll
+    const speedPxPerSec = 38;
 
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const halfHeight = getHalfHeight();
-      if (halfHeight > 0 && el.scrollHeight > el.clientHeight) {
-        let current = scrollPosRef.current ?? el.scrollTop;
-        // Decrease scrollTop so cards visually move FROM TOP TO BOTTOM
+      const { halfHeight, scrollHeight, clientHeight } = metricsRef.current;
+      if (halfHeight > 0 && scrollHeight > clientHeight) {
+        let current = scrollPosRef.current ?? 0;
         current -= speedPxPerSec * dt;
         if (current <= 0) {
           current += halfHeight;
@@ -219,7 +253,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
           type="button"
           onClick={() => setCollapsed(false)}
           aria-label="Abrir menu flutuante de projetos"
-          className="flex flex-col items-center gap-1.5 rounded-xl border border-zinc-200/70 bg-transparent px-2 py-2.5 text-zinc-800 backdrop-blur-[2px] transition-colors hover:border-rose-300/80 hover:bg-white/25"
+          className="flex flex-col items-center gap-1.5 rounded-xl border border-zinc-200/80 bg-white/75 px-2 py-2.5 text-zinc-800 transition-colors hover:border-rose-300/80 hover:bg-white/95"
         >
           <Flower2 className="h-4 w-4 text-rose-500" aria-hidden="true" />
           <Heart
@@ -265,7 +299,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
         }
         setHovered(false);
       }}
-      className="pointer-events-auto flex min-h-0 flex-1 max-h-[395px] w-[160px] sm:w-[184px] flex-col overflow-hidden rounded-2xl border border-zinc-200/60 bg-transparent"
+      className="pointer-events-auto flex min-h-0 flex-1 max-h-[395px] w-[160px] sm:w-[184px] flex-col overflow-hidden rounded-2xl border border-zinc-200/60 bg-transparent [contain:layout_paint]"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-1 border-b border-zinc-200/60 bg-transparent px-2.5 py-2">
@@ -325,7 +359,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
                 return (
                   <div
                     key={`float-item-${dupIdx}-${project.id}`}
-                    className="group/item flex items-center gap-1.5 rounded-xl border border-zinc-200/60 bg-white/30 p-1.5 backdrop-blur-[2px] transition-colors hover:border-rose-300/80 hover:bg-rose-50/40"
+                    className="group/item flex items-center gap-1.5 rounded-xl border border-zinc-200/60 bg-white/45 p-1.5 transition-colors hover:border-rose-300/80 hover:bg-rose-50/70"
                   >
                     <button
                       type="button"
@@ -387,7 +421,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
           className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition-all whitespace-nowrap shrink-0 ${
             likes.menuLiked
               ? 'border-rose-300 bg-rose-500 text-white shadow-sm'
-              : 'border-rose-200/80 bg-white/40 text-rose-600 backdrop-blur-[2px] hover:border-rose-400 hover:bg-rose-50/60'
+              : 'border-rose-200/80 bg-white/60 text-rose-600 hover:border-rose-400 hover:bg-rose-50/80'
           } ${heartPop ? 'scale-105' : ''}`}
         >
           <Heart

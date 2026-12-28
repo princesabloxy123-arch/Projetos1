@@ -44,7 +44,8 @@ const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, tabIndex, onExpand })
           <img
             src={coverSrc}
             alt={game.title}
-            loading="eager"
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover transition-transform duration-300 group-hover/game:scale-105"
@@ -74,11 +75,17 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
   onExpandProject,
   onOpenAdminGames,
 }) => {
+  const headerRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const firstHalfRef = useRef<HTMLDivElement>(null);
   const scrollPosRef = useRef<number>(0);
   const touchTimeoutRef = useRef<number | null>(null);
+  const metricsRef = useRef({ halfWidth: 0, scrollWidth: 0, clientWidth: 0 });
   const [hovered, setHovered] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [pageHidden, setPageHidden] = useState(
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
   const gameProjects = useMemo(
     () =>
@@ -110,25 +117,64 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
     };
   }, []);
 
-  const isAutoRunning = !viewerPaused && !hovered && repeatedGames.length > 0;
+  useEffect(() => {
+    const onVisibility = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { rootMargin: '60px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [repeatedGames.length]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    const halfEl = firstHalfRef.current;
+    if (!el || !halfEl) return;
+
+    const measure = () => {
+      metricsRef.current = {
+        halfWidth: halfEl.offsetWidth || Math.floor(el.scrollWidth / 2),
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      };
+    };
+    measure();
+
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(halfEl);
+    return () => ro.disconnect();
+  }, [repeatedGames.length]);
+
+  const isAutoRunning =
+    !viewerPaused && !hovered && inView && !pageHidden && repeatedGames.length > 0;
 
   useEffect(() => {
     if (!isAutoRunning) return;
 
     const el = scrollRef.current;
-    const halfEl = firstHalfRef.current;
-    if (!el || !halfEl) return;
+    if (!el) return;
 
     let rafId = 0;
     let lastTime = performance.now();
-    const speedPxPerSec = 28; // Smooth right -> left continuous drift
+    const speedPxPerSec = 28;
 
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
 
-      const halfWidth = halfEl.offsetWidth || Math.floor(el.scrollWidth / 2);
-      if (halfWidth > 0 && el.scrollWidth > el.clientWidth) {
+      const { halfWidth, scrollWidth, clientWidth } = metricsRef.current;
+      if (halfWidth > 0 && scrollWidth > clientWidth) {
         let next = scrollPosRef.current + speedPxPerSec * dt;
         if (next >= halfWidth) {
           next -= halfWidth;
@@ -173,6 +219,7 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
 
   return (
     <header
+      ref={headerRef}
       aria-label="Miniaturas de jogos em movimento"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -199,7 +246,7 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
         }
         setHovered(false);
       }}
-      className="w-full overflow-hidden border-b border-zinc-200 bg-transparent py-1.5 select-none"
+      className="w-full overflow-hidden border-b border-zinc-200 bg-transparent py-1.5 select-none [contain:layout_paint]"
     >
       <div
         ref={scrollRef}

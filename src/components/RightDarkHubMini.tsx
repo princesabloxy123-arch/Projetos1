@@ -87,15 +87,59 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  // Defer external iframes until after initial page paint so the site opens in <1s.
+  // Only mount each external site once it becomes active, then keep it cached for smooth crossfades.
+  const [iframeReady, setIframeReady] = useState(false);
+  const [mountedIndices, setMountedIndices] = useState<number[]>([]);
   const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
 
   useEffect(() => {
-    if (collapsed) return;
+    const onVisibilityChange = () => setIsTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    const enable = () => {
+      setIframeReady(true);
+      setMountedIndices((prev) => (prev.includes(0) ? prev : [...prev, 0]));
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(enable, { timeout: 1400 });
+    } else {
+      timerId = window.setTimeout(enable, 1000);
+    }
+
+    return () => {
+      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!iframeReady) return;
+    setMountedIndices((prev) =>
+      prev.includes(activeIndex) ? prev : [...prev, activeIndex]
+    );
+  }, [iframeReady, activeIndex]);
+
+  useEffect(() => {
+    if (collapsed || !isTabVisible) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % FEATURED_SITES.length);
     }, SWITCH_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [collapsed]);
+  }, [collapsed, isTabVisible]);
 
   const activeSite = FEATURED_SITES[activeIndex];
   const isActiveLoaded = Boolean(loadedMap[activeSite.project.id]);
@@ -111,7 +155,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
           onClick={() => setCollapsed(false)}
           aria-label="Abrir miniatura de DarkHub, Rai Pagamentos, TV Mundial e TVNE"
           title="Abrir DarkHub / Rai Pagamentos / TV Mundial / TVNE"
-          className="relative flex flex-col items-center gap-1 rounded-xl border border-amber-300/80 bg-white/95 px-2 py-2 text-zinc-800 shadow-lg backdrop-blur-sm transition-colors hover:border-amber-500 hover:bg-amber-50/80"
+          className="relative flex flex-col items-center gap-1 rounded-xl border border-amber-300/80 bg-white px-2 py-2 text-zinc-800 shadow-lg transition-colors hover:border-amber-500 hover:bg-amber-50"
         >
           <span
             aria-hidden="true"
@@ -133,7 +177,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
   return (
     <aside
       aria-label="Prévia flutuante DarkHub, Rai Pagamentos, TV Mundial e TVNE"
-      className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40 w-[184px] sm:w-[214px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white/95 shadow-[0_12px_32px_rgba(15,23,42,0.16)] backdrop-blur-md"
+      className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40 w-[184px] sm:w-[214px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.16)] [contain:layout_paint]"
     >
       {/* Slow Notification Header */}
       <div className="flex items-center justify-between gap-1 border-b border-amber-200/70 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/70 px-2 py-1.5">
@@ -167,6 +211,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
       {/* Live Miniature Site Preview Alternating Every 5s with Slow Zoom */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
         {FEATURED_SITES.map((site, idx) => {
+          if (!mountedIndices.includes(idx)) return null;
           const isCurrent = idx === activeIndex;
           return (
             <div
@@ -176,10 +221,15 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
                 isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
-              <div className="h-full w-full origin-center animate-darkhub-zoom">
+              <div
+                className={`h-full w-full origin-center ${
+                  isCurrent && isTabVisible ? 'animate-darkhub-zoom' : ''
+                }`}
+              >
                 <iframe
                   src={site.project.url}
                   title={`Prévia em miniatura de ${site.project.title}`}
+                  loading="lazy"
                   sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
                   onLoad={() =>
                     setLoadedMap((prev) => ({
@@ -211,7 +261,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
           title={`Abrir ${activeSite.project.title} maior`}
           className="group/dh absolute inset-0 z-30 flex items-end justify-end bg-gradient-to-t from-black/40 via-transparent to-transparent p-1.5 transition-colors hover:from-black/55"
         >
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/50 bg-black/55 text-white backdrop-blur-sm transition-transform group-hover/dh:scale-110">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/50 bg-black/70 text-white transition-transform group-hover/dh:scale-110">
             <Maximize2 className="h-3 w-3" aria-hidden="true" />
           </span>
         </button>

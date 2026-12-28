@@ -32,7 +32,16 @@ export const ChatFloatingProjectMini: React.FC<ChatFloatingProjectMiniProps> = (
   const [hovered, setHovered] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
   const touchTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onVisibilityChange = () => setIsTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
 
   const count = visibleProjects.length;
   const safeIndex = count > 0 ? activeIndex % count : 0;
@@ -64,7 +73,8 @@ export const ChatFloatingProjectMini: React.FC<ChatFloatingProjectMiniProps> = (
     };
   }, []);
 
-  const isRunning = !collapsed && !viewerPaused && !manualPaused && !hovered && count > 1;
+  const isRunning =
+    !collapsed && !viewerPaused && !manualPaused && !hovered && isTabVisible && count > 1;
 
   useEffect(() => {
     if (!isRunning) return;
@@ -92,7 +102,7 @@ export const ChatFloatingProjectMini: React.FC<ChatFloatingProjectMiniProps> = (
         type="button"
         onClick={() => setCollapsed(false)}
         aria-label="Mostrar miniatura de projetos acima do chat"
-        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-transparent px-2.5 py-1 text-[10.5px] font-medium text-zinc-700 backdrop-blur-[2px] transition-colors hover:border-emerald-300 hover:bg-white/30"
+        className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-white/50 px-2.5 py-1 text-[10.5px] font-medium text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-white/80"
       >
         <ChevronUp className="h-3 w-3 text-emerald-600" aria-hidden="true" />
         <span>Projetos</span>
@@ -180,14 +190,15 @@ export const ChatFloatingProjectMini: React.FC<ChatFloatingProjectMiniProps> = (
           type="button"
           onClick={() => onExpandProject?.(currentProject)}
           title={`Abrir ${currentProject.title}`}
-          className="group/chatmini flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-zinc-200/60 bg-white/25 p-1 text-left backdrop-blur-[2px] transition-colors hover:border-emerald-300/80 hover:bg-white/45"
+          className="group/chatmini flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-zinc-200/60 bg-white/50 p-1 text-left transition-colors hover:border-emerald-300/80 hover:bg-white/75"
         >
           <div className="relative h-10 w-12 shrink-0 overflow-hidden rounded-lg border border-zinc-200/70 bg-transparent">
             {coverSrc && !imgFailed ? (
               <img
                 src={coverSrc}
                 alt={currentProject.title}
-                loading="eager"
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover/chatmini:scale-105"
