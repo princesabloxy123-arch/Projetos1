@@ -375,6 +375,14 @@ export default function App() {
               aria-hidden="true"
               className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
             />
+            <img
+              src="/brand-icon-96.png"
+              alt="Projetos Raimundo Netto"
+              width={40}
+              height={40}
+              decoding="async"
+              className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover shadow-[0_0_14px_rgba(251,191,36,0.45)]"
+            />
             <p className="gold-shimmer-text font-display text-base sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.14em] leading-none drop-shadow-[0_0_14px_rgba(251,191,36,0.32)]">
               Plataforma Projetos RN
             </p>
