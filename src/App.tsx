@@ -4,6 +4,7 @@ import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
+import { LanguageFlagSwitcher } from './components/LanguageFlagSwitcher';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
@@ -366,53 +367,56 @@ export default function App() {
     <ErrorBoundary>
       <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
         <div className="relative w-full overflow-hidden border-b border-amber-500/40 bg-black py-2.5 sm:py-3 px-4 text-center">
-          <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-3 sm:gap-5">
-            <span
-              aria-hidden="true"
-              className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-r from-transparent via-amber-400/70 to-amber-300"
-            />
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
-            />
-            <img
-              src="/brand-icon-96.png"
-              alt="Projetos Raimundo Netto"
-              width={40}
-              height={40}
-              decoding="async"
-              className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover shadow-[0_0_14px_rgba(251,191,36,0.45)]"
-            />
-            <p className="gold-shimmer-text font-display text-base sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.14em] leading-none drop-shadow-[0_0_14px_rgba(251,191,36,0.32)]">
-              Plataforma Projetos RN
+          <div className="relative mx-auto max-w-[1600px]">
+            <div className="flex items-center justify-center gap-3 sm:gap-5">
+              <span
+                aria-hidden="true"
+                className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-r from-transparent via-amber-400/70 to-amber-300"
+              />
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
+              />
+              <img
+                src="/brand-icon-96.png"
+                alt="Projetos Raimundo Netto"
+                width={40}
+                height={40}
+                decoding="async"
+                className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover shadow-[0_0_14px_rgba(251,191,36,0.45)]"
+              />
+              <p className="notranslate gold-shimmer-text font-display text-base sm:text-xl md:text-2xl font-extrabold uppercase tracking-[0.14em] leading-none drop-shadow-[0_0_14px_rgba(251,191,36,0.32)]">
+                Plataforma Projetos RN
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
+              />
+              <span
+                aria-hidden="true"
+                className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-l from-transparent via-amber-400/70 to-amber-300"
+              />
+            </div>
+
+            <p className="mx-auto mt-1.5 max-w-3xl text-[10px] sm:text-[11px] leading-snug text-amber-100/85">
+              Valor da venda do projeto com todo o diretório em PWA ou em JSON:{' '}
+              <strong className="font-semibold text-amber-300">de R$ 5 mil até R$ 10 mil</strong>
+              {' · '}
+              Construção de projeto entregando já com DNS:{' '}
+              <strong className="font-semibold text-amber-300">de R$ 800 até R$ 2 mil</strong>
+              {' · '}
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => void trackAnalyticsEvent('whatsapp_click', 'Banner Topo Preços')}
+                className="font-semibold text-amber-300 underline decoration-amber-400/60 underline-offset-2 transition-colors hover:text-amber-200"
+              >
+                Entre em contato
+              </a>{' '}
+              para a construção do seu projeto.
             </p>
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rotate-45 bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] shrink-0"
-            />
-            <span
-              aria-hidden="true"
-              className="hidden sm:block h-px w-12 md:w-20 bg-gradient-to-l from-transparent via-amber-400/70 to-amber-300"
-            />
           </div>
-          <p className="mx-auto mt-1.5 max-w-4xl text-[10px] sm:text-[11px] leading-snug text-amber-100/85">
-            Valor da venda do projeto com todo o diretório em PWA ou em JSON:{' '}
-            <strong className="font-semibold text-amber-300">de R$ 5 mil até R$ 10 mil</strong>
-            {' · '}
-            Construção de projeto entregando já com DNS:{' '}
-            <strong className="font-semibold text-amber-300">de R$ 800 até R$ 2 mil</strong>
-            {' · '}
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => void trackAnalyticsEvent('whatsapp_click', 'Banner Topo Preços')}
-              className="font-semibold text-amber-300 underline decoration-amber-400/60 underline-offset-2 transition-colors hover:text-amber-200"
-            >
-              Entre em contato
-            </a>{' '}
-            para a construção do seu projeto.
-          </p>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden"
@@ -579,6 +583,8 @@ export default function App() {
         <Suspense fallback={null}>
           <RightDarkHubMini onExpandProject={handleExpandProject} />
         </Suspense>
+
+        <LanguageFlagSwitcher />
 
         {chatMounted && (
           <Suspense fallback={null}>
