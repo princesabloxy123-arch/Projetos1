@@ -13,11 +13,10 @@ interface TopDeploymentsBarProps {
 
 interface GameMiniCardProps {
   game: ProjectItem;
-  tabIndex: number;
   onExpand?: (project: ProjectItem) => void;
 }
 
-const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, tabIndex, onExpand }) => {
+const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, onExpand }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
   const safeUrl = isSafeHttpOrRelativeUrl(game.url) ? game.url : '';
@@ -34,7 +33,6 @@ const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, tabIndex, onExpand })
   return (
     <button
       type="button"
-      tabIndex={tabIndex}
       onClick={() => onExpand?.(game)}
       title={`Abrir ${game.title}`}
       className="group/game flex shrink-0 items-center gap-2 rounded-lg border border-sky-200/80 bg-transparent px-2 py-1 text-left transition-colors hover:border-sky-400 hover:bg-sky-50/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
@@ -48,7 +46,7 @@ const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, tabIndex, onExpand })
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover/game:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-sky-600">
@@ -71,21 +69,18 @@ const GameMiniCard: React.FC<GameMiniCardProps> = ({ game, tabIndex, onExpand })
 
 export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
   projects,
-  viewerPaused = false,
   onExpandProject,
   onOpenAdminGames,
 }) => {
-  const headerRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const firstHalfRef = useRef<HTMLDivElement>(null);
-  const scrollPosRef = useRef<number>(0);
-  const touchTimeoutRef = useRef<number | null>(null);
-  const metricsRef = useRef({ halfWidth: 0, scrollWidth: 0, clientWidth: 0 });
-  const [hovered, setHovered] = useState(false);
-  const [inView, setInView] = useState(true);
-  const [pageHidden, setPageHidden] = useState(
-    typeof document !== 'undefined' ? document.hidden : false
-  );
+  const [isDragging, setIsDragging] = useState(false);
+
+  const dragRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
 
   const gameProjects = useMemo(
     () =>
@@ -95,102 +90,58 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
     [projects]
   );
 
-  // Repeat games inside each half so even 1 or 2 games fill wide screens seamlessly
-  const repeatedGames = useMemo(() => {
-    if (gameProjects.length === 0) return [];
-    const targetMinItems = 8;
-    const repeats = Math.max(1, Math.ceil(targetMinItems / gameProjects.length));
-    const list: { game: ProjectItem; uniqueKey: string }[] = [];
-    for (let r = 0; r < repeats; r++) {
-      for (const game of gameProjects) {
-        list.push({ game, uniqueKey: `${r}-${game.id}` });
-      }
-    }
-    return list;
-  }, [gameProjects]);
-
   useEffect(() => {
+    if (!isDragging) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const el = scrollRef.current;
+      if (!el || !dragRef.current.active) return;
+      const dx = e.clientX - dragRef.current.startX;
+      if (Math.abs(dx) > 6) {
+        dragRef.current.moved = true;
+      }
+      el.scrollLeft = dragRef.current.startScrollLeft - dx;
+    };
+
+    const handleMouseUp = () => {
+      dragRef.current.active = false;
+      setIsDragging(false);
+      window.setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 60);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
     return () => {
-      if (touchTimeoutRef.current !== null) {
-        window.clearTimeout(touchTimeoutRef.current);
-      }
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, []);
+  }, [isDragging]);
 
-  useEffect(() => {
-    const onVisibility = () => setPageHidden(document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        setInView(entries.some((entry) => entry.isIntersecting));
-      },
-      { rootMargin: '60px 0px' }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [repeatedGames.length]);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    const halfEl = firstHalfRef.current;
-    if (!el || !halfEl) return;
-
-    const measure = () => {
-      metricsRef.current = {
-        halfWidth: halfEl.offsetWidth || Math.floor(el.scrollWidth / 2),
-        scrollWidth: el.scrollWidth,
-        clientWidth: el.clientWidth,
-      };
-    };
-    measure();
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    ro.observe(halfEl);
-    return () => ro.disconnect();
-  }, [repeatedGames.length]);
-
-  const isAutoRunning =
-    !viewerPaused && !hovered && inView && !pageHidden && repeatedGames.length > 0;
-
-  useEffect(() => {
-    if (!isAutoRunning) return;
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button')) return;
 
     const el = scrollRef.current;
     if (!el) return;
 
-    let rafId = 0;
-    let lastTime = performance.now();
-    const speedPxPerSec = 28;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
-
-      const { halfWidth, scrollWidth, clientWidth } = metricsRef.current;
-      if (halfWidth > 0 && scrollWidth > clientWidth) {
-        let next = scrollPosRef.current + speedPxPerSec * dt;
-        if (next >= halfWidth) {
-          next -= halfWidth;
-        } else if (next < 0) {
-          next += halfWidth;
-        }
-        scrollPosRef.current = next;
-        el.scrollLeft = next;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      moved: false,
     };
+    setIsDragging(true);
+  };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [isAutoRunning, repeatedGames.length]);
+  const handleClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragRef.current.moved) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
   if (gameProjects.length === 0) {
     return (
@@ -201,7 +152,7 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-center gap-2 text-xs text-zinc-700">
           <Gamepad2 className="h-3.5 w-3.5 text-sky-600 shrink-0" aria-hidden="true" />
           <span className="font-medium text-center">
-            Nenhum jogo cadastrado ainda para passar em miniatura no topo.
+            Nenhum jogo cadastrado ainda para aparecer em miniatura no topo.
           </span>
           {onOpenAdminGames && (
             <button
@@ -219,55 +170,24 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
 
   return (
     <header
-      ref={headerRef}
-      aria-label="Miniaturas de jogos em movimento"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onTouchStart={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-          touchTimeoutRef.current = null;
-        }
-        setHovered(true);
-      }}
-      onTouchEnd={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-        }
-        touchTimeoutRef.current = window.setTimeout(() => {
-          setHovered(false);
-          touchTimeoutRef.current = null;
-        }, 1200);
-      }}
-      onTouchCancel={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-          touchTimeoutRef.current = null;
-        }
-        setHovered(false);
-      }}
+      aria-label="Miniaturas de jogos no topo"
       className="w-full overflow-hidden border-b border-zinc-200 bg-transparent py-1.5 select-none [contain:layout_paint]"
     >
       <div
         ref={scrollRef}
-        className="showcase-scroll scroll-auto flex w-full overflow-x-auto px-2"
+        onMouseDown={handleMouseDown}
+        onClickCapture={handleClickCapture}
+        onDragStart={(e) => e.preventDefault()}
+        className={`showcase-scroll flex w-full items-center gap-2 overflow-x-auto touch-pan-x overscroll-x-contain px-2 ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
-        {[0, 1].map((dupIdx) => (
-          <div
-            key={`games-top-half-${dupIdx}`}
-            ref={dupIdx === 0 ? firstHalfRef : undefined}
-            aria-hidden={dupIdx === 1}
-            className="flex shrink-0 items-center gap-2 pr-2"
-          >
-            {repeatedGames.map(({ game, uniqueKey }) => (
-              <GameMiniCard
-                key={`games-top-${dupIdx}-${uniqueKey}`}
-                game={game}
-                tabIndex={dupIdx === 1 ? -1 : 0}
-                onExpand={onExpandProject}
-              />
-            ))}
-          </div>
+        {gameProjects.map((game) => (
+          <GameMiniCard
+            key={`games-top-${game.id}`}
+            game={game}
+            onExpand={onExpandProject}
+          />
         ))}
       </div>
     </header>

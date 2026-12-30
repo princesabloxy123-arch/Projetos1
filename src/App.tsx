@@ -5,9 +5,12 @@ import { CenterPresentation } from './components/CenterPresentation';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
 import { LanguageFlagSwitcher } from './components/LanguageFlagSwitcher';
+import { LeftFloatingProjectMenu } from './components/LeftFloatingProjectMenu';
+import { LeftTopTvneMini } from './components/LeftTopTvneMini';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
+import { RightDarkHubMini } from './components/RightDarkHubMini';
 import { TopDeploymentsBar } from './components/TopDeploymentsBar';
 import { TopMiniProjectsStrip } from './components/TopMiniProjectsStrip';
 import { UniverseProjectsStage } from './components/UniverseProjectsStage';
@@ -27,24 +30,6 @@ const AdminModal = lazy(() =>
 const FacebookAgentModal = lazy(() =>
   import('./components/FacebookAgentModal').then((m) => ({
     default: m.FacebookAgentModal,
-  }))
-);
-
-const LeftFloatingProjectMenu = lazy(() =>
-  import('./components/LeftFloatingProjectMenu').then((m) => ({
-    default: m.LeftFloatingProjectMenu,
-  }))
-);
-
-const RightDarkHubMini = lazy(() =>
-  import('./components/RightDarkHubMini').then((m) => ({
-    default: m.RightDarkHubMini,
-  }))
-);
-
-const LeftTopTvneMini = lazy(() =>
-  import('./components/LeftTopTvneMini').then((m) => ({
-    default: m.LeftTopTvneMini,
   }))
 );
 
@@ -566,23 +551,17 @@ export default function App() {
           </div>
         </footer>
 
-        <div className="pointer-events-none fixed left-1.5 sm:left-3 top-14 sm:top-[64px] bottom-3 z-40 flex flex-col items-start gap-2">
-          <Suspense fallback={null}>
-            <LeftTopTvneMini onExpandProject={handleExpandProject} />
-          </Suspense>
+        <div className="pointer-events-none fixed left-1.5 sm:left-3 top-[172px] sm:top-[160px] bottom-3 z-40 flex flex-col items-start gap-2">
+          <LeftTopTvneMini onExpandProject={handleExpandProject} />
 
-          <Suspense fallback={null}>
-            <LeftFloatingProjectMenu
-              projects={config.projects}
-              viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
-              onExpandProject={handleExpandProject}
-            />
-          </Suspense>
+          <LeftFloatingProjectMenu
+            projects={config.projects}
+            viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+            onExpandProject={handleExpandProject}
+          />
         </div>
 
-        <Suspense fallback={null}>
-          <RightDarkHubMini onExpandProject={handleExpandProject} />
-        </Suspense>
+        <RightDarkHubMini onExpandProject={handleExpandProject} />
 
         <LanguageFlagSwitcher />
 

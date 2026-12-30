@@ -80,66 +80,28 @@ const FEATURED_SITES: FeaturedMiniSite[] = [
   },
 ];
 
-const SWITCH_INTERVAL_MS = 5000;
-
 export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
   onExpandProject,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  // Defer external iframes until after initial page paint so the site opens in <1s.
-  // Only mount each external site once it becomes active, then keep it cached for smooth crossfades.
-  const [iframeReady, setIframeReady] = useState(false);
-  const [mountedIndices, setMountedIndices] = useState<number[]>([]);
+  const [mountedIndices, setMountedIndices] = useState<number[]>([0]);
   const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
-  const [isTabVisible, setIsTabVisible] = useState(() =>
-    typeof document === 'undefined' ? true : !document.hidden
-  );
 
   useEffect(() => {
-    const onVisibilityChange = () => setIsTabVisible(!document.hidden);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, []);
-
-  useEffect(() => {
-    let idleId: number | undefined;
-    let timerId: number | undefined;
-    const enable = () => {
-      setIframeReady(true);
-      setMountedIndices((prev) => (prev.includes(0) ? prev : [...prev, 0]));
-    };
-
-    if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(enable, { timeout: 1400 });
-    } else {
-      timerId = window.setTimeout(enable, 1000);
-    }
-
-    return () => {
-      if (idleId !== undefined && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timerId !== undefined) {
-        window.clearTimeout(timerId);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!iframeReady) return;
     setMountedIndices((prev) =>
       prev.includes(activeIndex) ? prev : [...prev, activeIndex]
     );
-  }, [iframeReady, activeIndex]);
+  }, [activeIndex]);
 
   useEffect(() => {
-    if (collapsed || !isTabVisible) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % FEATURED_SITES.length);
-    }, SWITCH_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, [collapsed, isTabVisible]);
+    const siteId = FEATURED_SITES[activeIndex].project.id;
+    if (loadedMap[siteId]) return;
+    const fallback = window.setTimeout(() => {
+      setLoadedMap((prev) => (prev[siteId] ? prev : { ...prev, [siteId]: true }));
+    }, 2800);
+    return () => window.clearTimeout(fallback);
+  }, [activeIndex, loadedMap]);
 
   const activeSite = FEATURED_SITES[activeIndex];
   const isActiveLoaded = Boolean(loadedMap[activeSite.project.id]);
@@ -148,7 +110,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
     return (
       <aside
         aria-label="Atalho flutuante DarkHub, Rai Pagamentos, TV Mundial e TVNE"
-        className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40"
+        className="fixed right-1.5 sm:right-3 top-[172px] sm:top-[160px] z-40"
       >
         <button
           type="button"
@@ -161,7 +123,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
             aria-hidden="true"
             className="absolute -left-1 -top-1 flex h-3 w-3 items-center justify-center"
           >
-            <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400/70 animate-darkhub-notify" />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-amber-400/50" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
           </span>
           <Bell className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
@@ -177,22 +139,22 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
   return (
     <aside
       aria-label="Prévia flutuante DarkHub, Rai Pagamentos, TV Mundial e TVNE"
-      className="fixed right-2 sm:right-3 top-28 sm:top-32 z-40 w-[184px] sm:w-[214px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white shadow-[0_12px_32px_rgba(15,23,42,0.16)] [contain:layout_paint]"
+      className="fixed right-1.5 sm:right-3 top-[172px] sm:top-[160px] z-40 w-[160px] sm:w-[184px] overflow-hidden rounded-2xl border border-amber-300/80 bg-white shadow-[0_10px_28px_rgba(15,23,42,0.14)]"
     >
-      {/* Slow Notification Header */}
-      <div className="flex items-center justify-between gap-1 border-b border-amber-200/70 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/70 px-2 py-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-1 border-b border-amber-200/70 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/70 px-2 py-1">
+        <div className="flex min-w-0 items-center gap-1">
           <span
             aria-hidden="true"
-            className="relative inline-flex h-3 w-3 shrink-0 items-center justify-center"
+            className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center"
           >
-            <span className="absolute inset-0 rounded-full bg-amber-400/75 animate-darkhub-notify" />
+            <span className="absolute inset-0 rounded-full bg-amber-400/50" />
             <span className="relative h-1.5 w-1.5 rounded-full bg-amber-500" />
           </span>
           <span className="truncate font-display text-[10px] font-bold text-zinc-900">
             {activeSite.project.title}
           </span>
-          <span className="rounded bg-amber-100 px-1 py-0.5 text-[7.5px] font-semibold uppercase tracking-wide text-amber-800 whitespace-nowrap shrink-0">
+          <span className="rounded bg-amber-100 px-1 py-0.5 text-[6.5px] sm:text-[7px] font-semibold uppercase tracking-wide text-amber-800 whitespace-nowrap shrink-0">
             Novidade <strong className="font-extrabold">2027</strong>
           </span>
         </div>
@@ -208,7 +170,7 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
         </button>
       </div>
 
-      {/* Live Miniature Site Preview Alternating Every 5s with Slow Zoom */}
+      {/* Fixed Live Miniature Site Preview */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
         {FEATURED_SITES.map((site, idx) => {
           if (!mountedIndices.includes(idx)) return null;
@@ -221,23 +183,20 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
                 isCurrent ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
               }`}
             >
-              <div
-                className={`h-full w-full origin-center ${
-                  isCurrent && isTabVisible ? 'animate-darkhub-zoom' : ''
-                }`}
-              >
+              <div className="h-full w-full">
                 <iframe
                   src={site.project.url}
                   title={`Prévia em miniatura de ${site.project.title}`}
-                  loading="lazy"
-                  sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                  allow="autoplay; fullscreen"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation"
                   onLoad={() =>
                     setLoadedMap((prev) => ({
                       ...prev,
                       [site.project.id]: true,
                     }))
                   }
-                  className="pointer-events-none h-[800px] w-[1280px] origin-top-left border-0 bg-zinc-950 scale-[0.144] sm:scale-[0.167]"
+                  className="pointer-events-none absolute left-0 top-0 h-[800px] w-[1280px] origin-top-left border-0 bg-zinc-950 [transform:scale(0.125)] sm:[transform:scale(0.14375)]"
                 />
               </div>
             </div>
@@ -246,8 +205,8 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
 
         {!isActiveLoaded && (
           <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 px-2 text-center">
-            <Bell className="h-4 w-4 text-amber-400 animate-darkhub-notify" aria-hidden="true" />
-            <span className="mt-1 max-w-full truncate text-[9.5px] font-medium text-zinc-200">
+            <Bell className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            <span className="mt-1 max-w-full truncate text-[9px] font-medium text-zinc-200">
               {activeSite.hostLabel}
             </span>
           </div>
@@ -259,10 +218,10 @@ export const RightDarkHubMini: React.FC<RightDarkHubMiniProps> = ({
           onClick={() => onExpandProject(activeSite.project)}
           aria-label={`Abrir prévia ampliada de ${activeSite.project.title}`}
           title={`Abrir ${activeSite.project.title} maior`}
-          className="group/dh absolute inset-0 z-30 flex items-end justify-end bg-gradient-to-t from-black/40 via-transparent to-transparent p-1.5 transition-colors hover:from-black/55"
+          className="absolute inset-0 z-30 flex items-end justify-end bg-gradient-to-t from-black/40 via-transparent to-transparent p-1.5 transition-colors hover:from-black/55"
         >
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-white/50 bg-black/70 text-white transition-transform group-hover/dh:scale-110">
-            <Maximize2 className="h-3 w-3" aria-hidden="true" />
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-white/50 bg-black/70 text-white">
+            <Maximize2 className="h-2.5 w-2.5" aria-hidden="true" />
           </span>
         </button>
       </div>

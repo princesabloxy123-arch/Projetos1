@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Flower2, Globe, Heart, Pause, Play } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Flower2, Globe, Heart } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { ProjectItem } from '../types';
 
 interface LeftFloatingProjectMenuProps {
@@ -83,24 +83,11 @@ const ThumbBox: React.FC<ThumbBoxProps> = ({ src, alt }) => {
 
 export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = ({
   projects,
-  viewerPaused = false,
   onExpandProject,
 }) => {
-  // Always open by default so visitors immediately see every project scrolling
   const [collapsed, setCollapsed] = useState(false);
-  const [manualPaused, setManualPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [likes, setLikes] = useState<StoredLikesState>(() => readStoredLikes());
   const [heartPop, setHeartPop] = useState(false);
-
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const firstHalfRef = useRef<HTMLDivElement>(null);
-  const scrollPosRef = useRef<number | null>(null);
-  const touchTimeoutRef = useRef<number | null>(null);
-  const metricsRef = useRef({ halfHeight: 0, scrollHeight: 0, clientHeight: 0 });
-  const [pageHidden, setPageHidden] = useState(
-    typeof document !== 'undefined' ? document.hidden : false
-  );
 
   const visibleProjects = useMemo(
     () => projects.filter((p) => p.visible).sort((a, b) => a.order - b.order),
@@ -110,106 +97,6 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
   useEffect(() => {
     writeStoredLikes(likes);
   }, [likes]);
-
-  useEffect(() => {
-    return () => {
-      if (touchTimeoutRef.current !== null) {
-        window.clearTimeout(touchTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    const onVisibility = () => setPageHidden(document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, []);
-
-  useEffect(() => {
-    if (collapsed || visibleProjects.length === 0) return;
-    const el = viewportRef.current;
-    const halfEl = firstHalfRef.current;
-    if (!el || !halfEl) return;
-
-    const measure = () => {
-      metricsRef.current = {
-        halfHeight: halfEl.offsetHeight || Math.floor(el.scrollHeight / 2),
-        scrollHeight: el.scrollHeight,
-        clientHeight: el.clientHeight,
-      };
-    };
-    measure();
-
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    ro.observe(halfEl);
-    return () => ro.disconnect();
-  }, [collapsed, visibleProjects.length]);
-
-  const isRunning =
-    !collapsed &&
-    !viewerPaused &&
-    !manualPaused &&
-    !hovered &&
-    !pageHidden &&
-    visibleProjects.length > 0;
-
-  // Seamless top-to-bottom continuous movement powered by requestAnimationFrame.
-  // Reads cached ResizeObserver metrics instead of DOM layout props every frame (zero reflows).
-  useEffect(() => {
-    if (collapsed || visibleProjects.length === 0) return;
-
-    const el = viewportRef.current;
-    const halfEl = firstHalfRef.current;
-    if (!el || !halfEl) return;
-
-    if (scrollPosRef.current === null || scrollPosRef.current <= 0) {
-      const initHalf = metricsRef.current.halfHeight || halfEl.offsetHeight || Math.floor(el.scrollHeight / 2);
-      if (initHalf > 0) {
-        metricsRef.current.halfHeight = initHalf;
-        scrollPosRef.current = initHalf;
-        el.scrollTop = initHalf;
-      }
-    }
-
-    if (!isRunning) {
-      return;
-    }
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    const speedPxPerSec = 38;
-
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
-      lastTime = now;
-
-      const { halfHeight, scrollHeight, clientHeight } = metricsRef.current;
-      if (halfHeight > 0 && scrollHeight > clientHeight) {
-        let current = scrollPosRef.current ?? 0;
-        current -= speedPxPerSec * dt;
-        if (current <= 0) {
-          current += halfHeight;
-        } else if (current >= halfHeight * 2) {
-          current = current % halfHeight;
-        }
-        scrollPosRef.current = current;
-        el.scrollTop = current;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [collapsed, isRunning, visibleProjects.length]);
-
-  const handleViewportScroll = () => {
-    // Only sync accumulator from DOM when user is scrolling manually (auto-scroll paused)
-    if (!isRunning && viewportRef.current) {
-      scrollPosRef.current = viewportRef.current.scrollTop;
-    }
-  };
 
   const handleToggleMenuLike = () => {
     setLikes((prev) => {
@@ -273,32 +160,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
 
   return (
     <aside
-      aria-label="Menu flutuante de projetos"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onTouchStart={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-          touchTimeoutRef.current = null;
-        }
-        setHovered(true);
-      }}
-      onTouchEnd={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-        }
-        touchTimeoutRef.current = window.setTimeout(() => {
-          setHovered(false);
-          touchTimeoutRef.current = null;
-        }, 1200);
-      }}
-      onTouchCancel={() => {
-        if (touchTimeoutRef.current !== null) {
-          window.clearTimeout(touchTimeoutRef.current);
-          touchTimeoutRef.current = null;
-        }
-        setHovered(false);
-      }}
+      aria-label="Menu fixo de projetos na lateral esquerda"
       className="pointer-events-auto flex min-h-0 flex-1 max-h-[395px] w-[160px] sm:w-[184px] flex-col overflow-hidden rounded-2xl border border-zinc-200/60 bg-transparent [contain:layout_paint]"
     >
       {/* Header */}
@@ -313,96 +175,65 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
           </span>
         </div>
 
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setManualPaused((prev) => !prev)}
-            aria-label={manualPaused ? 'Retomar rolagem dos projetos' : 'Pausar rolagem dos projetos'}
-            title={manualPaused ? 'Retomar' : 'Pausar'}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900"
-          >
-            {manualPaused ? (
-              <Play className="h-3 w-3" aria-hidden="true" />
-            ) : (
-              <Pause className="h-3 w-3" aria-hidden="true" />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            aria-label="Minimizar menu de projetos"
-            title="Minimizar"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setCollapsed(true)}
+          aria-label="Minimizar menu de projetos"
+          title="Minimizar"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-900"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       </div>
 
-      {/* Top-to-Bottom Continuous Vertical Showcase */}
-      <div className="relative flex min-h-0 flex-1 flex-col bg-transparent">
-
-        <div
-          ref={viewportRef}
-          onScroll={handleViewportScroll}
-          className="showcase-scroll scroll-auto min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
-        >
-          {[0, 1].map((dupIdx) => (
-            <div
-              key={`float-half-${dupIdx}`}
-              ref={dupIdx === 0 ? firstHalfRef : undefined}
-              aria-hidden={dupIdx === 1}
-              className="flex flex-col gap-1.5 px-2 pb-1.5"
-            >
-              {visibleProjects.map((project, idx) => {
-                const isProjLiked = Boolean(likes.projectLikes[project.id]);
-                return (
-                  <div
-                    key={`float-item-${dupIdx}-${project.id}`}
-                    className="group/item flex items-center gap-1.5 rounded-xl border border-zinc-200/60 bg-white/45 p-1.5 transition-colors hover:border-rose-300/80 hover:bg-rose-50/70"
-                  >
-                    <button
-                      type="button"
-                      tabIndex={dupIdx === 1 ? -1 : 0}
-                      onClick={() => onExpandProject(project)}
-                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                    >
-                      <ThumbBox src={project.thumbnailUrl} alt={project.title} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10.5px] font-semibold leading-tight text-zinc-900 group-hover/item:text-rose-700">
-                          {project.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-[9px] leading-tight text-zinc-500">
-                          <span className="font-mono tabular-nums">{idx + 1}.</span>{' '}
-                          {project.category || 'Projeto'}
-                        </p>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      tabIndex={dupIdx === 1 ? -1 : 0}
-                      onClick={(e) => handleToggleProjectLike(e, project.id)}
-                      aria-label={
-                        isProjLiked
-                          ? `Remover curtida de ${project.title}`
-                          : `Curtir ${project.title}`
-                      }
-                      aria-pressed={isProjLiked}
-                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white hover:text-rose-500"
-                    >
-                      <Heart
-                        className={`h-3 w-3 transition-transform ${
-                          isProjLiked ? 'fill-rose-500 text-rose-500 scale-110' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
+      {/* Fixed Manual Scroll Project List */}
+      <div className="showcase-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-y-contain">
+        <div className="flex flex-col gap-1.5 p-2">
+          {visibleProjects.map((project, idx) => {
+            const isProjLiked = Boolean(likes.projectLikes[project.id]);
+            return (
+              <div
+                key={`float-item-${project.id}`}
+                className="group/item flex items-center gap-1.5 rounded-xl border border-zinc-200/60 bg-white/45 p-1.5 transition-colors hover:border-rose-300/80 hover:bg-rose-50/70"
+              >
+                <button
+                  type="button"
+                  onClick={() => onExpandProject(project)}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                >
+                  <ThumbBox src={project.thumbnailUrl} alt={project.title} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[10.5px] font-semibold leading-tight text-zinc-900 group-hover/item:text-rose-700">
+                      {project.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-[9px] leading-tight text-zinc-500">
+                      <span className="font-mono tabular-nums">{idx + 1}.</span>{' '}
+                      {project.category || 'Projeto'}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          ))}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleToggleProjectLike(e, project.id)}
+                  aria-label={
+                    isProjLiked
+                      ? `Remover curtida de ${project.title}`
+                      : `Curtir ${project.title}`
+                  }
+                  aria-pressed={isProjLiked}
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white hover:text-rose-500"
+                >
+                  <Heart
+                    className={`h-3 w-3 ${
+                      isProjLiked ? 'fill-rose-500 text-rose-500' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -418,7 +249,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
           onClick={handleToggleMenuLike}
           aria-pressed={likes.menuLiked}
           aria-label={likes.menuLiked ? 'Descurtir vitrine' : 'Curtir vitrine'}
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition-all whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
             likes.menuLiked
               ? 'border-rose-300 bg-rose-500 text-white shadow-sm'
               : 'border-rose-200/80 bg-white/60 text-rose-600 hover:border-rose-400 hover:bg-rose-50/80'

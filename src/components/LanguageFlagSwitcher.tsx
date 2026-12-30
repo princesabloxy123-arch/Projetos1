@@ -323,7 +323,7 @@ export const LanguageFlagSwitcher: React.FC = () => {
   return (
     <aside
       aria-label="Tradutor de idiomas"
-      className="notranslate fixed right-1.5 sm:right-2 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1 rounded-xl border border-amber-500/40 bg-black/90 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
+      className="notranslate fixed right-1.5 sm:right-2 top-[62%] sm:top-1/2 -translate-y-1/2 z-40 flex flex-col items-center gap-1 rounded-xl border border-amber-500/40 bg-black/90 p-1 shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
       role="group"
     >
       <div id="google_translate_element" className="hidden" aria-hidden="true" />
