@@ -6,7 +6,6 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { GamesCommunityTickerBar } from './components/GamesCommunityTickerBar';
 import { LanguageFlagSwitcher } from './components/LanguageFlagSwitcher';
 import { LeftFloatingProjectMenu } from './components/LeftFloatingProjectMenu';
-import { LeftTopTvneMini } from './components/LeftTopTvneMini';
 import { MiniProjectMarquee } from './components/MiniProjectMarquee';
 import { MonetizeTickerBar } from './components/MonetizeTickerBar';
 import { OfflineIndicator, PWAInstallBanner } from './components/PWAInstallBanner';
@@ -552,8 +551,6 @@ export default function App() {
         </footer>
 
         <div className="pointer-events-none fixed left-1.5 sm:left-3 top-[172px] sm:top-[160px] bottom-3 z-40 flex flex-col items-start gap-2">
-          <LeftTopTvneMini onExpandProject={handleExpandProject} />
-
           <LeftFloatingProjectMenu
             projects={config.projects}
             viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
