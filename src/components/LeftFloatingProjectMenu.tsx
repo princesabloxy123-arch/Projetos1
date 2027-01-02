@@ -16,9 +16,11 @@ interface StoredLikesState {
   projectLikes: Record<string, boolean>;
 }
 
+const BASE_MENU_LIKES = 1325;
+
 const DEFAULT_LIKES_STATE: StoredLikesState = {
   menuLiked: false,
-  menuCount: 1,
+  menuCount: BASE_MENU_LIKES,
   projectLikes: {},
 };
 
@@ -27,12 +29,18 @@ function readStoredLikes(): StoredLikesState {
     const raw = localStorage.getItem(MENU_LIKES_KEY);
     if (!raw) return DEFAULT_LIKES_STATE;
     const parsed = JSON.parse(raw) as Partial<StoredLikesState>;
+    const menuLiked = Boolean(parsed.menuLiked);
+    const rawCount =
+      typeof parsed.menuCount === 'number' && parsed.menuCount >= 0
+        ? Math.floor(parsed.menuCount)
+        : BASE_MENU_LIKES;
+    const menuCount =
+      rawCount < BASE_MENU_LIKES
+        ? BASE_MENU_LIKES + (menuLiked ? 1 : 0)
+        : rawCount;
     return {
-      menuLiked: Boolean(parsed.menuLiked),
-      menuCount:
-        typeof parsed.menuCount === 'number' && parsed.menuCount >= 0
-          ? Math.floor(parsed.menuCount)
-          : DEFAULT_LIKES_STATE.menuCount,
+      menuLiked,
+      menuCount,
       projectLikes:
         parsed.projectLikes && typeof parsed.projectLikes === 'object'
           ? parsed.projectLikes
@@ -263,7 +271,7 @@ export const LeftFloatingProjectMenu: React.FC<LeftFloatingProjectMenuProps> = (
           />
           <span>Curtir</span>
           <span className="font-mono text-[10px] tabular-nums opacity-90">
-            {likes.menuCount}
+            {likes.menuCount.toLocaleString('pt-BR')}
           </span>
         </button>
       </div>
