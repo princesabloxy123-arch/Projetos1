@@ -138,11 +138,11 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
         <button
           type="button"
           onClick={() => scrollByDirection('left')}
-          aria-label="Puxar miniaturas para a esquerda"
+          aria-label="Puxar projetos para a esquerda"
           title="Puxar para a esquerda"
-          className="absolute left-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white text-emerald-700 shadow-md transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
+          className="absolute left-2 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-[0_8px_22px_rgba(37,99,235,0.45)] transition-colors hover:bg-blue-700 active:scale-95"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.75} aria-hidden="true" />
         </button>
       )}
 
@@ -150,11 +150,18 @@ export const MiniProjectMarquee: React.FC<MiniProjectMarqueeProps> = ({
         <button
           type="button"
           onClick={() => scrollByDirection('right')}
-          aria-label="Puxar miniaturas para a direita"
-          title="Puxar para a direita"
-          className="absolute right-1.5 top-1/2 z-30 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-emerald-300 bg-white text-emerald-700 shadow-md transition-transform hover:scale-105 hover:border-emerald-500 hover:text-emerald-900"
+          aria-label="Puxar projetos para a direita"
+          title="Puxar para o lado"
+          className="absolute right-2 top-1/2 z-30 -translate-y-1/2 inline-flex h-11 sm:h-12 items-center gap-0.5 rounded-full border-2 border-white bg-blue-600 px-3 sm:px-3.5 text-white shadow-[0_8px_22px_rgba(37,99,235,0.45)] transition-colors hover:bg-blue-700 active:scale-95"
         >
-          <ChevronRight className="h-4 w-4" />
+          <span className="hidden sm:inline text-[10px] font-extrabold uppercase tracking-wide">
+            Puxe
+          </span>
+          <ChevronRight
+            className="animate-nudge-right h-6 w-6 sm:h-7 sm:w-7"
+            strokeWidth={2.75}
+            aria-hidden="true"
+          />
         </button>
       )}
 

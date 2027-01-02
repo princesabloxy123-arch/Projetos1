@@ -325,6 +325,19 @@
   animation: flash-shutter-veil 360ms ease-out forwards;
 }
 
+@keyframes nudge-right {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+.animate-nudge-right {
+  animation: nudge-right 1.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns-a,
   .animate-kenburns-b,
@@ -334,7 +347,8 @@
   .animate-marquee-down,
   .animate-blue-beacon,
   .animate-flash-card,
-  .animate-flash-shutter {
+  .animate-flash-shutter,
+  .animate-nudge-right {
     animation: none;
     transform: none;
   }

@@ -1,5 +1,5 @@
-import { Gamepad2 } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Gamepad2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectItem } from '../types';
 import { isGameProject } from '../utils/games';
 import { getYoutubeVideoId, isSafeHttpOrRelativeUrl } from '../utils/video';
@@ -74,6 +74,8 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
 
   const dragRef = useRef({
     active: false,
@@ -89,6 +91,36 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
         .sort((a, b) => a.order - b.order),
     [projects]
   );
+
+  const updateScrollBounds = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollBounds();
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => updateScrollBounds();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateScrollBounds)
+        : null;
+    ro?.observe(el);
+    window.addEventListener('resize', updateScrollBounds);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      ro?.disconnect();
+      window.removeEventListener('resize', updateScrollBounds);
+    };
+  }, [gameProjects.length, updateScrollBounds]);
+
+  const scrollByAmount = (delta: number) => {
+    scrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (!isDragging) return;
@@ -171,24 +203,62 @@ export const TopDeploymentsBar: React.FC<TopDeploymentsBarProps> = ({
   return (
     <header
       aria-label="Miniaturas de jogos no topo"
-      className="w-full overflow-hidden border-b border-zinc-200 bg-transparent py-1.5 select-none [contain:layout_paint]"
+      className="w-full overflow-hidden border-b border-zinc-200 bg-transparent py-1.5 px-2 select-none [contain:layout_paint]"
     >
-      <div
-        ref={scrollRef}
-        onMouseDown={handleMouseDown}
-        onClickCapture={handleClickCapture}
-        onDragStart={(e) => e.preventDefault()}
-        className={`showcase-scroll flex w-full items-center gap-2 overflow-x-auto touch-pan-x overscroll-x-contain px-2 ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      >
-        {gameProjects.map((game) => (
-          <GameMiniCard
-            key={`games-top-${game.id}`}
-            game={game}
-            onExpand={onExpandProject}
+      <div className="flex w-full items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => scrollByAmount(-240)}
+          disabled={!canScrollLeft}
+          aria-label="Puxar jogos para a esquerda"
+          title="Voltar"
+          className={`inline-flex h-8 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+            canScrollLeft
+              ? 'border-sky-300 bg-white/90 text-sky-700 shadow-sm hover:border-sky-500 hover:bg-sky-50'
+              : 'border-zinc-200/60 bg-white/40 text-zinc-300 cursor-default'
+          }`}
+        >
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          onMouseDown={handleMouseDown}
+          onClickCapture={handleClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+          className={`showcase-scroll flex min-w-0 flex-1 items-center gap-2 overflow-x-auto touch-pan-x overscroll-x-contain ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          {gameProjects.map((game) => (
+            <GameMiniCard
+              key={`games-top-${game.id}`}
+              game={game}
+              onExpand={onExpandProject}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => scrollByAmount(240)}
+          disabled={!canScrollRight}
+          aria-label="Puxar jogos para o lado direito"
+          title="Puxar para o lado"
+          className={`inline-flex h-8 shrink-0 items-center gap-0.5 rounded-lg border px-1.5 transition-colors ${
+            canScrollRight
+              ? 'border-sky-400 bg-white/95 text-sky-800 shadow-sm hover:bg-sky-50'
+              : 'border-zinc-200/60 bg-white/40 text-zinc-300 cursor-default'
+          }`}
+        >
+          <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-wide">
+            Puxe
+          </span>
+          <ChevronRight
+            className={`h-3.5 w-3.5 ${canScrollRight ? 'animate-nudge-right' : ''}`}
+            aria-hidden="true"
           />
-        ))}
+        </button>
       </div>
     </header>
   );

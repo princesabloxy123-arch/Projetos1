@@ -1,5 +1,5 @@
-import { Globe } from 'lucide-react';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Globe } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ProjectItem } from '../types';
 import { getYoutubeVideoId, isSafeHttpOrRelativeUrl } from '../utils/video';
 
@@ -81,6 +81,8 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
 
   const dragRef = useRef({
     active: false,
@@ -96,6 +98,36 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
         .sort((a, b) => a.order - b.order),
     [projects]
   );
+
+  const updateScrollBounds = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollBounds();
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => updateScrollBounds();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateScrollBounds)
+        : null;
+    ro?.observe(el);
+    window.addEventListener('resize', updateScrollBounds);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      ro?.disconnect();
+      window.removeEventListener('resize', updateScrollBounds);
+    };
+  }, [visibleProjects.length, updateScrollBounds]);
+
+  const scrollByAmount = (delta: number) => {
+    scrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     if (!isDragging) return;
@@ -159,23 +191,61 @@ export const TopMiniProjectsStrip: React.FC<TopMiniProjectsStripProps> = ({
       aria-label={ariaLabel}
       className={`${className} [contain:layout_paint]`}
     >
-      <div
-        ref={scrollRef}
-        onMouseDown={handleMouseDown}
-        onClickCapture={handleClickCapture}
-        onDragStart={(e) => e.preventDefault()}
-        className={`showcase-scroll flex flex-1 items-center gap-2.5 overflow-x-auto touch-pan-x overscroll-x-contain select-none ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      >
-        {visibleProjects.map((item, idx) => (
-          <TopMiniThumb
-            key={`top-strip-${item.id}`}
-            project={item}
-            index={idx}
-            onExpand={onExpandProject}
+      <div className="flex w-full items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => scrollByAmount(-260)}
+          disabled={!canScrollLeft}
+          aria-label="Puxar projetos para a esquerda"
+          title="Voltar"
+          className={`inline-flex h-10 w-8 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+            canScrollLeft
+              ? 'border-emerald-300/90 bg-white/90 text-emerald-700 shadow-sm hover:border-emerald-500 hover:bg-emerald-50'
+              : 'border-zinc-200/60 bg-white/40 text-zinc-300 cursor-default'
+          }`}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+        </button>
+
+        <div
+          ref={scrollRef}
+          onMouseDown={handleMouseDown}
+          onClickCapture={handleClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+          className={`showcase-scroll flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto touch-pan-x overscroll-x-contain select-none ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          {visibleProjects.map((item, idx) => (
+            <TopMiniThumb
+              key={`top-strip-${item.id}`}
+              project={item}
+              index={idx}
+              onExpand={onExpandProject}
+            />
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => scrollByAmount(260)}
+          disabled={!canScrollRight}
+          aria-label="Puxar projetos para o lado direito"
+          title="Puxar para o lado"
+          className={`inline-flex h-10 shrink-0 items-center gap-0.5 rounded-xl border px-2 transition-colors ${
+            canScrollRight
+              ? 'border-emerald-400 bg-white/95 text-emerald-800 shadow-sm hover:bg-emerald-50'
+              : 'border-zinc-200/60 bg-white/40 text-zinc-300 cursor-default'
+          }`}
+        >
+          <span className="hidden sm:inline text-[9.5px] font-bold uppercase tracking-wide">
+            Puxe
+          </span>
+          <ChevronRight
+            className={`h-4 w-4 ${canScrollRight ? 'animate-nudge-right' : ''}`}
+            aria-hidden="true"
           />
-        ))}
+        </button>
       </div>
     </section>
   );
