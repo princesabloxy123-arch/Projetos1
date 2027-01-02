@@ -299,6 +299,32 @@
   will-change: transform, opacity;
 }
 
+@keyframes flash-card-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes flash-shutter-veil {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-flash-card {
+  animation: flash-card-fade 320ms ease-out forwards;
+}
+
+.animate-flash-shutter {
+  animation: flash-shutter-veil 360ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-kenburns-a,
   .animate-kenburns-b,
@@ -306,7 +332,9 @@
   .animate-marquee-ticker,
   .animate-marquee-ticker-slow,
   .animate-marquee-down,
-  .animate-blue-beacon {
+  .animate-blue-beacon,
+  .animate-flash-card,
+  .animate-flash-shutter {
     animation: none;
     transform: none;
   }

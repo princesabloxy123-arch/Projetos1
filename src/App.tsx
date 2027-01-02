@@ -572,7 +572,11 @@ export default function App() {
           />
         </div>
 
-        <RightDarkHubMini onExpandProject={handleExpandProject} />
+        <RightDarkHubMini
+          projects={visibleProjects}
+          viewerPaused={Boolean(expandedProject || adminOpen || fbAgentOpen)}
+          onExpandProject={handleExpandProject}
+        />
 
         <LanguageFlagSwitcher />
 
