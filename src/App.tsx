@@ -1,5 +1,6 @@
 import { Bot, Lock, Mail, MessageCircle } from 'lucide-react';
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import clearOceanBg from './assets/images/clear_ocean_bg_1798859114829.jpg';
 import type { AdminTab } from './components/AdminModal';
 import { CenterPresentation } from './components/CenterPresentation';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -349,7 +350,20 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-white text-zinc-900 flex flex-col">
+      <div className="relative isolate flex min-h-screen flex-col text-zinc-900">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 -z-10 bg-sky-100"
+        >
+          <img
+            src={clearOceanBg}
+            alt=""
+            referrerPolicy="no-referrer"
+            decoding="async"
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-sky-50/15 to-cyan-50/30" />
+        </div>
         <div className="relative w-full overflow-hidden border-b border-amber-500/40 bg-black py-2.5 sm:py-3 px-4 text-center">
           <div className="relative mx-auto max-w-[1600px]">
             <div className="flex items-center justify-center gap-3 sm:gap-5">
@@ -468,7 +482,7 @@ export default function App() {
 
           <DeferredSection
             forceMount={flashOpenSignal > 0}
-            placeholderClassName="min-h-[460px] rounded-2xl border border-zinc-200 bg-zinc-50"
+            placeholderClassName="min-h-[460px] rounded-2xl border border-cyan-200/70 bg-white/60"
           >
             <FlashPresentationSection
               projects={config.projects}
@@ -480,7 +494,7 @@ export default function App() {
             />
           </DeferredSection>
 
-          <DeferredSection placeholderClassName="min-h-[420px] rounded-2xl border border-zinc-200 bg-zinc-50">
+          <DeferredSection placeholderClassName="min-h-[420px] rounded-2xl border border-cyan-200/70 bg-white/60">
             <ProjectBookSection
               projects={config.projects}
               onExpandProject={handleExpandProject}
@@ -489,11 +503,11 @@ export default function App() {
             />
           </DeferredSection>
 
-          <DeferredSection placeholderClassName="min-h-[360px] rounded-2xl border border-zinc-200 bg-zinc-50">
+          <DeferredSection placeholderClassName="min-h-[360px] rounded-2xl border border-cyan-200/70 bg-white/60">
             <PollAndContactSection projects={config.projects} />
           </DeferredSection>
 
-          <DeferredSection placeholderClassName="min-h-[340px] rounded-2xl border border-zinc-200 bg-zinc-50">
+          <DeferredSection placeholderClassName="min-h-[340px] rounded-2xl border border-cyan-200/70 bg-white/60">
             <StoryAndReviewsFooter projects={config.projects} />
           </DeferredSection>
         </main>
@@ -506,7 +520,7 @@ export default function App() {
           className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 bg-transparent px-3 sm:px-6 pt-1 pb-3"
         />
 
-        <footer className="border-t border-zinc-200 bg-zinc-50">
+        <footer className="border-t border-cyan-200/80 bg-white/80">
           <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 text-xs text-zinc-600">
             <span>
               Projetos Raimundo Netto · Macapá (AP) para todo o Brasil

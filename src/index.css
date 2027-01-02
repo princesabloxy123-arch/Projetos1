@@ -10,6 +10,7 @@
   html,
   body {
     overflow-anchor: none;
+    background-color: #d7f3f9;
   }
 
   html {
